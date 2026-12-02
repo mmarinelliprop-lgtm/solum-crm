@@ -163,7 +163,7 @@ input.cell:focus,select.cell:focus{border-color:var(--gold);outline:none;backgro
         <tr>
           <th>Propiedad</th><th>Agente</th><th>Punta</th><th>Precio venta</th><th>% Com.</th>
           <th>Comisión</th><th>👤 Mi ganancia</th><th>🏢 SOLUM</th><th>🤝 Vendedor</th>
-          <th>Fecha reserva</th><th>Fecha cobro</th><th>Estado</th><th></th>
+          <th>Fecha reserva</th><th>Fecha cobro</th><th>Estado</th><th>Vencimiento</th><th></th>
         </tr>
       </thead>
       <tbody id="tabla-body"></tbody>
@@ -393,6 +393,17 @@ function fmtFechaCorta(f){
   if(!d) return '';
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 }
+// Vencimiento = fecha de irrevocabilidad de la oferta (solo aplica mientras la operación está
+// Pendiente; una vez Conformada/Cobrada ya no hace falta controlarla). Verde a más de 3 días,
+// amarillo entre 3 y 1 día, rojo con 1 día o menos (incluida vencida).
+function colorVencimiento(fechaVenc){
+  const f = parseFecha(fechaVenc);
+  if(!f) return null;
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const dias = Math.round((f - hoy)/86400000);
+  const color = dias <= 1 ? '--red' : dias <= 3 ? '--amber' : '--green';
+  return {dias, color};
+}
 
 // ── Escalera de comisión: sube durante el año según lo facturado, nunca baja hasta el año que viene ──
 // El nivel con que arranca el año es el que tenía al 31/12 anterior (según lo facturado ESE año).
@@ -509,7 +520,8 @@ async function cargarOperaciones(){
         planillaGenerada: r[14]==='true'||r[14]===true,
         notas: r[15]||'',
         rendicion: r[16] || 'pendiente_asesor',
-        eliminada: r[17]==='true'||r[17]===true
+        eliminada: r[17]==='true'||r[17]===true,
+        vencimiento: r[18]||''
       };
     // Franco no es parte del equipo: esta planilla es de rendición del equipo, Josefina no lo ve acá
     // (sí lo ve Martina en index.html y el propio Franco en asesores.html).
@@ -535,8 +547,16 @@ function renderAlertas(){
     return f && f <= umbral;
   }).sort((a,b)=>parseFecha(a.fechaEsc)-parseFecha(b.fechaEsc));
 
+  // Pendientes por vencer (oferta a punto de perder la irrevocabilidad): se avisan con la misma
+  // ventana que las por cobrar — mientras está Pendiente es lo único que hay que controlar.
+  const pendVenc = operaciones.filter(o=>{
+    if(o.estado!=='Pendiente' || !o.vencimiento) return false;
+    const f = parseFecha(o.vencimiento);
+    return f && f <= umbral;
+  }).sort((a,b)=>parseFecha(a.vencimiento)-parseFecha(b.vencimiento));
+
   const cont = document.getElementById('alert-container');
-  if(proximas.length===0){ cont.innerHTML=''; return; }
+  if(proximas.length===0 && pendVenc.length===0){ cont.innerHTML=''; return; }
 
   const VENTANA_DIAS = 5; // ventana de referencia para la barra: a partir de acá se considera "llena"
   cont.innerHTML = `
@@ -578,7 +598,40 @@ function renderAlertas(){
           </tbody>
         </table>
       </div>
-    </div>`;
+    </div>
+    ${pendVenc.length===0 ? '' : `
+    <div class="alert-banner" style="margin-top:10px">
+      <div class="alert-title">🕒 ${pendVenc.length} oferta(s) Pendiente(s) por perder irrevocabilidad</div>
+      <div class="table-wrap" style="max-height:none;border:none;background:transparent">
+        <table>
+          <thead>
+            <tr>
+              <th>Propiedad</th><th>Agente</th><th>Punta</th><th>Vencimiento</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pendVenc.map(o=>{
+              const info = colorVencimiento(o.vencimiento);
+              const diasDif = info.dias;
+              const pct = Math.max(0, Math.min(100, (diasDif/VENTANA_DIAS)*100));
+              const estadoTxt = diasDif < 0 ? `🔴 Vencida hace ${Math.abs(diasDif)} día(s)`
+                : diasDif === 0 ? `🟠 Vence hoy`
+                : `Vence en ${diasDif} día(s)`;
+              return `
+              <tr>
+                <td>${o.propiedad}</td>
+                <td>${o.agente}</td>
+                <td>${o.punta}</td>
+                <td>
+                  <div class="deadline-bar-wrap"><div class="deadline-bar" style="width:${pct}%;background:var(${info.color})"></div></div>
+                  <div class="deadline-txt" style="color:var(${info.color})">${estadoTxt} (${fmtFechaCorta(o.vencimiento)})</div>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`}`;
 }
 
 function guardarFechaAlerta(id){
@@ -851,7 +904,7 @@ function guardarFila(op){
   return dbActualizar('operaciones', op.id, [op.id,op.propiedad,op.agente,op.punta,
     op.precio,op.comision,op.comision_vendedor||0,op.ganancia_martina,op.ganancia_solum,
     op.fechaEsc,op.fechaReserva||'',op.estado,op.mes,op.anio,op.planillaGenerada||false,
-    op.notas||'',op.rendicion||'pendiente_asesor',op.eliminada||false]);
+    op.notas||'',op.rendicion||'pendiente_asesor',op.eliminada||false,op.vencimiento||'']);
 }
 
 // Eliminado lógico: desaparece de toda la app (tabla, rendición, alertas), pero la fila queda
@@ -906,7 +959,7 @@ async function actualizarCampo(id, campo, valor){
     // Si se corrige el agente (se cargó mal), recalcular el reparto con el % del agente correcto.
     op.agente = valor;
     recalcularReparto();
-  } else if(campo==='fechaEsc' || campo==='fechaReserva'){
+  } else if(campo==='fechaEsc' || campo==='fechaReserva' || campo==='vencimiento'){
     // Siempre se guarda como texto dd/mm/aaaa, nunca como Date/ISO
     op[campo] = fmtFechaCorta(valor) || valor;
     if(campo==='fechaEsc'){
@@ -1016,9 +1069,12 @@ function renderTabla(){
           <option value="Caída" ${o.estado==='Caída'?'selected':''}>Caída</option>
         </select>
       </td>
+      <td>
+        ${o.estado==='Pendiente' ? `<input class="cell" style="${colorVencimiento(o.vencimiento)?('color:var('+colorVencimiento(o.vencimiento).color+');font-weight:800'):''}" value="${fmtFechaCorta(o.vencimiento)}" placeholder="dd/mm/aaaa" onchange="actualizarCampo('${o.id}','vencimiento',this.value)">` : '—'}
+      </td>
       <td><button onclick="eliminarOperacion('${o.id}')" title="Eliminar operación" style="background:var(--card2);color:var(--red);border:1px solid rgba(255,77,151,0.3);border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button></td>
     </tr>`;
-  }).join('') : '<tr><td colspan="13" style="text-align:center;color:var(--text3);padding:24px">Sin operaciones para este filtro</td></tr>';
+  }).join('') : '<tr><td colspan="14" style="text-align:center;color:var(--text3);padding:24px">Sin operaciones para este filtro</td></tr>';
 }
 
 // ═══════════════════════════════════════════════
@@ -1164,6 +1220,7 @@ OPERACIÓN:
 5. Fecha de cobro → "fechaEsc": fecha del boleto o de la escritura, la que ocurra primero. Si el documento no la indica, preguntá.
 5b. Fecha de reserva → "fechaReserva": la fecha escrita al pie de la reserva, que es el día en que se firma. Si no figura, preguntá.
 6. Estado → "estado": preguntá SIEMPRE si la reserva ya está firmada/aceptada por las dos partes ("Por cobrar", llamalo "Conformado" al hablar) o si todavía es una oferta/seña en curso sin confirmar por ambas partes ("Pendiente"). Si no te lo aclaran o no queda claro, asumí "Pendiente" por defecto — en general una reserva recién cargada arranca así. Nunca uses otro valor acá (Cobrada/Caída se cambian después, no al cargar).
+6b. Si el estado es "Pendiente" → preguntá también la fecha de irrevocabilidad de la oferta → "vencimiento" (dd/mm/aaaa). Es la fecha límite hasta la que la oferta sigue en pie; una vez que la operación pase a Conformado/Cobrada ya no se controla. Si el estado es "Por cobrar", no preguntes esto.
 7. % comisión → si dice algo distinto al 3% anotalo en "pct_comision"
 8. Calculá: comisión = precio × pct_comision, ganancia_martina según agente
 
@@ -1174,7 +1231,7 @@ DATOS DEL CLIENTE (para la planilla de facturación):
 12. Teléfono → "telefono" (si figura)
 
 Al generar el ACCION, incluí los datos del cliente:
-ACCION:{"tipo":"operacion","datos":{"propiedad":"","agente":"","punta":"","precio":0,"comision":0,"ganancia_martina":0,"ganancia_solum":0,"fechaReserva":"","fechaEsc":"","estado":"Por cobrar","mes":0,"anio":0,"cliente":"","cuit":"","mail":"","telefono":"","pct_comision":0.03}}
+ACCION:{"tipo":"operacion","datos":{"propiedad":"","agente":"","punta":"","precio":0,"comision":0,"ganancia_martina":0,"ganancia_solum":0,"fechaReserva":"","fechaEsc":"","estado":"Por cobrar","mes":0,"anio":0,"cliente":"","cuit":"","mail":"","telefono":"","pct_comision":0.03,"vencimiento":""}}
 
 Si falta el precio → preguntá.
 Si falta el agente → preguntá siempre.
@@ -1205,7 +1262,7 @@ NUNCA uses markdown (##, **, listas con guión, <details>). Solo texto plano.
 ACCIONES JSON
 ═══════════════════════════════════════════════
 Para cargar operación:
-ACCION:{"tipo":"operacion","datos":{"propiedad":"","agente":"","punta":"","precio":0,"comision":0,"ganancia_martina":0,"ganancia_solum":0,"fechaReserva":"","fechaEsc":"","estado":"Por cobrar","mes":0,"anio":0}}
+ACCION:{"tipo":"operacion","datos":{"propiedad":"","agente":"","punta":"","precio":0,"comision":0,"ganancia_martina":0,"ganancia_solum":0,"fechaReserva":"","fechaEsc":"","estado":"Por cobrar","mes":0,"anio":0,"vencimiento":""}}
 
 Para exchange:
 ACCION:{"tipo":"exchange","datos":{"mes":0,"anio":0,"usd":0,"cotiz":0}}
@@ -1383,7 +1440,8 @@ function armarOperacionDesdeAccion(accion, idx){
   return {
     id: d.id || siguienteIdOperacion()+idx, propiedad, agente, punta, precio, comision, comision_vendedor,
     ganancia_martina, ganancia_solum, fechaEsc: d.fechaEsc||'', fechaReserva: d.fechaReserva||fechaHoy,
-    estado, mes, anio, planillaGenerada: estado==='Cobrada', notas, rendicion:'pendiente_asesor'
+    estado, mes, anio, planillaGenerada: estado==='Cobrada', notas, rendicion:'pendiente_asesor',
+    vencimiento: estado==='Pendiente' ? (d.vencimiento||'') : ''
   };
 }
 
@@ -1447,7 +1505,7 @@ async function procesarAcciones(acciones){
   if(!nuevas.length) return otras;
   const filas = nuevas.map(op=>[op.id,op.propiedad,op.agente,op.punta,op.precio,op.comision,op.comision_vendedor||0,
     op.ganancia_martina,op.ganancia_solum,op.fechaEsc,op.fechaReserva||'',op.estado,op.mes,op.anio,op.planillaGenerada||false,
-    op.notas||'',op.rendicion||'pendiente_asesor']);
+    op.notas||'',op.rendicion||'pendiente_asesor',op.eliminada||false,op.vencimiento||'']);
   const ok = await dbGuardarLote('operaciones', filas);
   showToast(ok ? '✅ '+nuevas.length+' operaciones guardadas en Sheets' : '⚠️ Cargadas en pantalla pero error en Sheets');
   nuevas.forEach(op=>registrarAccion(op, 'Reserva cargada', 'Cargada por chat'+(op.notas?' — '+op.notas:'')));

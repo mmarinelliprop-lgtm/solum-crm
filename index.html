@@ -894,7 +894,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
       <thead><tr>
         <th>Propiedad</th><th>Agente</th><th>Punta</th>
         <th>Precio venta</th><th>% Com.</th><th>Comisión</th><th>👤 Mi ganancia</th><th>🏢 SOLUM</th><th>🤝 Vendedor</th><th>Fecha reserva</th><th>Est. escritura</th>
-        <th>Estado</th><th>Acciones</th>
+        <th>Estado</th><th>Vencimiento</th><th>Acciones</th>
       </tr></thead>
       <tbody id="ops-tabla"></tbody>
       <tfoot id="ops-totales"></tfoot>
@@ -1713,7 +1713,7 @@ function filaOperacion(op){
   return [op.id, op.propiedad, op.agente==='propia'?'Martina':op.agente, op.punta,
     op.precio, op.comision, op.comision_vendedor||0, op.ganancia_martina||0, op.ganancia_solum||0,
     op.fechaEsc||'', op.fechaReserva||'', op.estado, op.mes, op.anio, op.planillaGenerada||false,
-    op.notas||'', op.rendicion||'pendiente_asesor', op.eliminada||false];
+    op.notas||'', op.rendicion||'pendiente_asesor', op.eliminada||false, op.vencimiento||''];
 }
 function fechaHoyDDMM(){ const h=new Date(); return String(h.getDate()).padStart(2,'0')+'/'+String(h.getMonth()+1).padStart(2,'0')+'/'+h.getFullYear(); }
 // Convierte una fecha de <input type="date"> (ISO aaaa-mm-dd) al formato interno dd/mm/aaaa, y viceversa.
@@ -1980,7 +1980,8 @@ async function cargarDatosDB() {
           planillaGenerada: r[14]==='true'||r[14]===true,
           notas: r[15]||'',
           rendicion: r[16] || 'pendiente_asesor',
-          eliminada: r[17]==='true'||r[17]===true
+          eliminada: r[17]==='true'||r[17]===true,
+          vencimiento: r[18]||''
         };
       // Eliminada lógicamente: no se pierde la fila de la planilla (queda marcada por si hace
       // falta auditarla), pero desaparece de toda la app.
@@ -2447,6 +2448,17 @@ function parseFechaDDMM(f){
   return isNaN(d.getTime()) ? null : d;
 }
 function fmtPesos(n){return'$'+Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:0});}
+// Vencimiento = fecha de irrevocabilidad de la oferta (solo aplica mientras la operación está
+// Pendiente; una vez Conformada/Cobrada ya no hace falta controlarla). Verde a más de 3 días,
+// amarillo entre 3 y 1 día, rojo con 1 día o menos (incluida vencida).
+function colorVencimiento(fechaVenc){
+  const f = parseFechaDDMM(fechaVenc);
+  if(!f) return null;
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const dias = Math.round((f - hoy)/86400000);
+  const color = dias <= 1 ? '--red' : dias <= 3 ? '--amber' : '--green';
+  return {dias, color};
+}
 function calcGanancia(op){
   // Franco no es parte del equipo: su reparto es 70% para él / 30% para SOLUM, nada para Martina
   // (ver la misma regla en asesores.html/operaciones.html al cargar sus reservas).
@@ -2924,7 +2936,7 @@ async function actualizarOp(id, campo, valor){
     op.ganancia_martina = parseFloat(valor)||0;
   } else if(campo==='ganancia_solum'){
     op.ganancia_solum = parseFloat(valor)||0;
-  } else if(campo==='fechaEsc' || campo==='fechaReserva'){
+  } else if(campo==='fechaEsc' || campo==='fechaReserva' || campo==='vencimiento'){
     // Siempre se guarda como texto dd/mm/aaaa, nunca como Date/ISO
     op[campo] = fmtFecha(valor) || valor;
     if(campo==='fechaEsc'){
@@ -2934,10 +2946,7 @@ async function actualizarOp(id, campo, valor){
   } else {
     op[campo]=valor;
   }
-  const ok = await dbActualizar('operaciones', op.id, [op.id,op.propiedad,op.agente,op.punta,
-    op.precio,op.comision,op.comision_vendedor||0,op.ganancia_martina,op.ganancia_solum,
-    op.fechaEsc,op.fechaReserva||'',op.estado,op.mes,op.anio,op.planillaGenerada||false,
-    op.notas||'',op.rendicion||'pendiente_asesor',op.eliminada||false]);
+  const ok = await dbActualizar('operaciones', op.id, filaOperacion(op));
   detectarIncongruencias();
   renderDashboard();
   renderOperaciones();
@@ -2952,10 +2961,7 @@ async function eliminarOperacion(id){
   if(!op) return;
   if(!confirm('¿Está seguro que quiere borrar esta operación?')) return;
   op.eliminada = true;
-  const ok = await dbActualizar('operaciones', op.id, [op.id,op.propiedad,op.agente,op.punta,
-    op.precio,op.comision,op.comision_vendedor||0,op.ganancia_martina,op.ganancia_solum,
-    op.fechaEsc,op.fechaReserva||'',op.estado,op.mes,op.anio,op.planillaGenerada||false,
-    op.notas||'',op.rendicion||'pendiente_asesor',true]);
+  const ok = await dbActualizar('operaciones', op.id, filaOperacion(op));
   if(!ok){ op.eliminada = false; return; } // si falló el guardado, no la sacamos de la vista
   operaciones = operaciones.filter(o=>o.id!==id);
   detectarIncongruencias();
@@ -3987,12 +3993,15 @@ function renderOperaciones(){
           <option value="Caída" ${o.estado==='Caída'?'selected':''}>Caída</option>
         </select>
       </td>
+      <td>
+        ${o.estado==='Pendiente' ? `<input style="${inputStyle};${colorVencimiento(o.vencimiento)?('color:var('+colorVencimiento(o.vencimiento).color+');font-weight:800'):''}" value="${fmtFecha(o.vencimiento)}" placeholder="dd/mm/aaaa" ${inputFocus} ${inputBlur('vencimiento', o.id)}>` : (o.vencimiento ? fmtFecha(o.vencimiento) : '—')}
+      </td>
       <td style="display:flex;gap:4px;align-items:center;white-space:nowrap">
         <button class="btn btn-gold btn-sm" onclick="generarPlanilla(${o.id})">Planilla</button>
         <button onclick="eliminarOperacion(${o.id})" title="Eliminar operación" style="background:var(--card2);color:var(--red);border:1px solid rgba(255,77,151,0.3);border-radius:6px;width:24px;height:24px;flex:0 0 24px;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button>
       </td>
     </tr>`;
-  }).join('') || '<tr><td colspan="13" style="text-align:center;padding:30px;color:var(--text3)">Sin operaciones para este filtro</td></tr>';
+  }).join('') || '<tr><td colspan="14" style="text-align:center;padding:30px;color:var(--text3)">Sin operaciones para este filtro</td></tr>';
 
   // Totales separados por estado
   const totComision = ops.reduce((s,o)=>s+o.comision,0);
@@ -6527,6 +6536,7 @@ OPERACIÓN:
 5. Fecha de cobro → "fechaEsc": fecha del boleto o de la escritura, la que ocurra primero. Si el documento no la indica, preguntá.
 5b. Fecha de reserva → "fechaReserva": la fecha escrita al pie de la reserva, que es el día en que se firma. Si no figura, preguntá.
 6. Estado → "estado": preguntá SIEMPRE si la reserva ya está firmada/aceptada por las dos partes ("Por cobrar", llamalo "Conformado" al hablar) o si todavía es una oferta/seña en curso sin confirmar por ambas partes ("Pendiente"). Si no te lo aclaran o no queda claro, asumí "Pendiente" por defecto — en general una reserva recién cargada arranca así. Nunca uses otro valor acá (Cobrada/Caída se cambian después, no al cargar).
+6b. Si el estado es "Pendiente" → preguntá también la fecha de irrevocabilidad de la oferta → "vencimiento" (dd/mm/aaaa). Es la fecha límite hasta la que la oferta sigue en pie; una vez que la operación pase a Conformado/Cobrada ya no se controla. Si el estado es "Por cobrar", no preguntes esto.
 7. % comisión → si dice algo distinto al 3% anotalo en "pct_comision"
 8. Calculá: comisión = precio × pct_comision, ganancia_martina según agente
 
@@ -6537,7 +6547,7 @@ DATOS DEL CLIENTE (para la planilla de facturación):
 12. Teléfono → "telefono" (si figura)
 
 Al generar el ACCION, incluí los datos del cliente:
-ACCION:{"tipo":"operacion","datos":{"propiedad":"","agente":"","punta":"","precio":0,"comision":0,"ganancia_martina":0,"ganancia_solum":0,"fechaReserva":"","fechaEsc":"","estado":"Por cobrar","mes":0,"anio":0,"cliente":"","cuit":"","mail":"","telefono":"","pct_comision":0.03}}
+ACCION:{"tipo":"operacion","datos":{"propiedad":"","agente":"","punta":"","precio":0,"comision":0,"ganancia_martina":0,"ganancia_solum":0,"fechaReserva":"","fechaEsc":"","estado":"Por cobrar","mes":0,"anio":0,"cliente":"","cuit":"","mail":"","telefono":"","pct_comision":0.03,"vencimiento":""}}
 
 Si falta el precio → preguntá.
 Si falta el agente → preguntá siempre.
@@ -6715,7 +6725,8 @@ function procesarAccion(accion){
       planillaGenerada: estado==='Cobrada',
       fechaReserva: d.fechaReserva || fechaHoyDDMM(),
       notas: notasDesdeCliente(d),
-      rendicion: 'pendiente_asesor'
+      rendicion: 'pendiente_asesor',
+      vencimiento: estado==='Pendiente' ? (d.vencimiento||'') : ''
     };
     operaciones.push(newOp);
 
