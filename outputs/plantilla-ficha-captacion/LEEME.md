@@ -12,6 +12,8 @@ Se abre en PowerPoint, Google Slides o se importa en Canva (Importar archivo).
 ## Tokens
 | Token | Contenido | Ejemplo |
 |---|---|---|
+| `{{CIUDAD}}` | Ciudad, en el badge | ROSARIO |
+| `{{ASESOR}}` | Nombre del asesor que tiene la propiedad, en el pie | Martina Marinelli |
 | `{{ETIQUETA}}` | Texto superior | EN VENTA |
 | `{{DIRECCION}}` | Dirección | Paraguay 1618 |
 | `{{ZONA}}` | Zona o ciudad | Centro, Rosario |
@@ -33,5 +35,5 @@ Se abre en PowerPoint, Google Slides o se importa en Canva (Importar archivo).
 ## Marca
 - Colores: `#17355B`, `#B6A284`, `#FFFFFF`, `#F8F8F8`.
 - Fuentes: Montserrat (Bold y SemiBold) y Great Vibes. Hay que tenerlas instaladas.
-- Badge y pie configurados para Rosario. Para Cañada de Gómez: badge `CAÑADA DE GÓMEZ` e Instagram `@solumcdg`.
+- El pie solo muestra el nombre del asesor (`{{ASESOR}}`), en Great Vibes. El badge de ciudad es `{{CIUDAD}}`.
 - La ficha no lleva comparables ni valor por m².
