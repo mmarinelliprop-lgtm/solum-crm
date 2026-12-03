@@ -623,6 +623,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
   <div class="tab" onclick="switchTab('operaciones')" id="tab-operaciones"><span class="tab-icon">📋</span>Operaciones</div>
   <div class="tab" onclick="switchTab('input')" id="tab-input"><span class="tab-icon">💬</span>Cargar / Chat</div>
   <div class="tab" onclick="switchTab('finanzas')" id="tab-finanzas"><span class="tab-icon">🏦</span>Finanzas</div>
+  <div class="tab" onclick="switchTab('reciclados')" id="tab-reciclados"><span class="tab-icon">🏗️</span>Reciclados</div>
   <div class="tab" onclick="switchTab('calendar')" id="tab-calendar"><span class="tab-icon">📅</span>Calendario</div>
   <a class="tab" href="armar-reserva.html" target="_blank" style="text-decoration:none"><span class="tab-icon">📝</span>Armar reserva</a>
 </div>
@@ -962,7 +963,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
     <div class="fin-subtab" onclick="showFinTab('personal',this)">🏠 Personal</div>
     <div class="fin-subtab" onclick="showFinTab('negocio',this)">🏢 Negocio</div>
     <div class="fin-subtab" onclick="showFinTab('enhe',this)">👗 Enhe</div>
-    <div class="fin-subtab" onclick="showFinTab('reciclaje',this)">🏗️ Reciclaje</div>
     <div class="fin-subtab" onclick="showFinTab('patrimonio',this)">💎 Patrimonio</div>
     <div class="fin-subtab" onclick="showFinTab('historico',this)">📈 Histórico</div>
   </div>
@@ -1101,18 +1101,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
   </div>
 
   <!-- RECICLAJE -->
-  <div id="fintab-reciclaje" class="hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-size:13px;color:var(--text2)">Proyectos de inversión inmobiliaria</div>
-      <button class="btn btn-gold btn-sm" onclick="nuevoProyectoFin()">+ Nuevo proyecto</button>
-    </div>
-    <div id="proyectos-fin-lista"></div>
-    <div class="chart-card">
-      <div class="chart-title">📊 Resumen histórico</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px" id="reciclaje-resumen"></div>
-    </div>
-  </div>
-
   <!-- HISTÓRICO -->
   <div id="fintab-historico" class="hidden">
     <!-- Filtros -->
@@ -1183,6 +1171,61 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
     <div style="background:rgba(74,158,255,0.07);border:1px solid rgba(74,158,255,0.18);border-radius:10px;padding:12px 16px;margin-top:12px;font-size:11px;color:#7ab3e0" id="patrimonio-meta"></div>
   </div>
 
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB: RECICLADOS
+══════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-reciclados-content">
+  <div class="section-header">
+    <div>
+      <div class="section-title">🏗️ Reciclados</div>
+      <div class="section-sub">Proyectos de reciclaje inmobiliario — inversión, gastos y ganancia por propiedad</div>
+    </div>
+    <div>
+      <span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-right:6px">Propiedad</span>
+      <select class="filter-select" id="recic-sel-propiedad" onchange="renderReciclados()">
+        <option value="all">Todas</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px" id="recic-kpis-1"></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px" id="recic-kpis-2"></div>
+
+  <div id="recic-deuda-pendiente" style="margin-bottom:16px"></div>
+
+  <div class="chart-card" style="margin-bottom:16px">
+    <div class="chart-title">Proyectos</div>
+    <div id="recic-lista-proyectos"></div>
+  </div>
+
+  <div id="recic-detalle-wrap"></div>
+
+  <div class="chart-card" style="margin-top:16px">
+    <div class="chart-title">💬 Cargar proyecto o gasto — foto o texto</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Proyecto activo</span>
+      <select class="filter-select" id="recic-proyecto-activo" onchange="reciclajeProyectoActivo=this.value">
+        <option value="">(ninguno — preguntar cada vez)</option>
+      </select>
+    </div>
+    <div class="chat-wrap">
+      <div class="chat-messages" id="chatMessagesRec" style="height:280px">
+        <div class="msg msg-claude">Hola Martu 👋 Contame qué propiedad vas a reciclar, o mandame foto/texto de un gasto o un aporte de capital. Antes de cargar algo te muestro el resumen y espero que confirmes.</div>
+      </div>
+      <div id="filePreviewAreaRec"></div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="chatInputRec" placeholder="Escribí acá o subí un archivo..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatRec();}" oninput="autoResize(this)"></textarea>
+        <div class="chat-input-actions">
+          <label class="upload-btn" title="Subir archivo">
+            📎 <input type="file" id="fileUploadRec" accept="image/*,.pdf" style="display:none" onchange="handleFileUploadRec(event)">
+          </label>
+          <button class="send-btn" id="sendBtnRec" onclick="sendChatRec()">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- ══════════════════════════════════════════════
@@ -2189,6 +2232,8 @@ async function cargarDatosDB() {
       busquedas = Object.values(porId);
     }
 
+    await cargarReciclaje();
+
   } catch(e) {
     console.error('Error cargando DB:', e);
   }
@@ -2406,6 +2451,7 @@ function switchTab(tab) {
   if(tab==='ganancia') renderGanancia();
   if(tab==='operaciones') renderOperaciones();
   if(tab==='finanzas') renderFinanzas();
+  if(tab==='reciclados') cargarReciclaje().then(renderReciclados);
   if(tab==='seguimiento') { irSeguimientoEquipo(); }
   if(tab==='calendar') renderCalendar();
 }
@@ -4137,19 +4183,6 @@ function renderOperaciones(){
 
 // ── Datos de finanzas ──
 let gastosFinanzas = {}; // {anio: {mes: {categoria: monto}}}
-let proyectosReciclaje = [
-  {
-    id:1, nombre:'Monoambiente — Alberdi 555', ciudad:'Cañada de Gómez',
-    fechaCompra:'15/01/2026', estado:'reciclaje',
-    precioCompra:17000, presupuestoReciclaje:6000, precioVentaEst:30000,
-    gastos:[
-      {fecha:'15/01/2026',rubro:'Mano de obra',desc:'Albanilería — demolición',monto:800},
-      {fecha:'02/02/2026',rubro:'Materiales',desc:'Cerámicos, adhesivo y fragüe',monto:1200},
-      {fecha:'20/03/2026',rubro:'Materiales',desc:'Pintura y accesorios',monto:600},
-      {fecha:'10/04/2026',rubro:'Mano de obra',desc:'Plomería — instalación sanitaria',monto:600},
-    ]
-  }
-];
 let patrimonioBienes = [
   {id:1,nombre:'Monoambiente Alberdi 555',tipo:'Inmueble · En reciclaje',icono:'🏠',valor:23000},
   {id:2,nombre:'Vehículo',tipo:'Bien mueble · Uso laboral 90%',icono:'🚗',valor:10000},
@@ -4171,7 +4204,6 @@ function showFinTab(id, el) {
   document.querySelectorAll('.fin-subtab').forEach(t=>t.classList.remove('active'));
   el.classList.add('active');
   if(id==='personal') renderGastosInputs();
-  if(id==='reciclaje') renderProyectos();
   if(id==='patrimonio') renderPatrimonio();
   if(id==='historico') renderHistorico();
 }
@@ -4284,92 +4316,6 @@ function calcEnhe() {
   if(document.getElementById('enhe-neto')) { const neto=ing-eg; document.getElementById('enhe-neto').textContent=fmtUSD(neto); document.getElementById('enhe-neto').style.color=neto>=0?'var(--green)':'var(--red)'; }
 }
 
-function renderProyectos() {
-  const lista = document.getElementById('proyectos-fin-lista');
-  if(!lista) return;
-  lista.innerHTML = proyectosReciclaje.map(p=>{
-    const totalGastado = p.gastos.reduce((s,g)=>s+g.monto,0);
-    const pct = Math.round(totalGastado/p.presupuestoReciclaje*100);
-    const costoTotal = p.precioCompra + p.presupuestoReciclaje;
-    const ganProyect = p.precioVentaEst - costoTotal;
-    const roi = Math.round(ganProyect/costoTotal*100);
-    const estadoCls = p.estado==='reciclaje'?'rgba(255,211,110,0.15);color:var(--amber)':p.estado==='venta'?'rgba(74,158,255,0.15);color:var(--blue)':'rgba(46,230,184,0.15);color:var(--green)';
-    const estadoLabel = p.estado==='reciclaje'?'En reciclaje':p.estado==='venta'?'En venta':'Vendido';
-    return `<div class="proyecto-fin" style="border-color:rgba(255,211,110,0.2)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <div>
-          <div style="font-size:14px;font-weight:700">${p.nombre}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px">Comprado: ${p.fechaCompra} · ${p.ciudad}</div>
-        </div>
-        <span style="font-size:10px;padding:3px 8px;border-radius:12px;font-weight:600;background:${estadoCls}">${estadoLabel}</span>
-      </div>
-      <div class="proy-fin-grid">
-        <div class="proy-fin-dato"><div class="proy-fin-label">Precio compra</div><div class="proy-fin-val gold">${fmtUSD(p.precioCompra)}</div></div>
-        <div class="proy-fin-dato"><div class="proy-fin-label">Presupuesto reciclaje</div><div class="proy-fin-val amber">${fmtUSD(p.presupuestoReciclaje)}</div></div>
-        <div class="proy-fin-dato"><div class="proy-fin-label">Gastado hasta hoy</div><div class="proy-fin-val red">${fmtUSD(totalGastado)}</div></div>
-        <div class="proy-fin-dato"><div class="proy-fin-label">Precio venta est.</div><div class="proy-fin-val green">${fmtUSD(p.precioVentaEst)}</div></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:4px">
-        <span>Progreso del reciclaje</span><span>${fmtUSD(totalGastado)} / ${fmtUSD(p.presupuestoReciclaje)} (${pct}%)</span>
-      </div>
-      <div style="background:var(--bg3);border-radius:4px;height:6px;overflow:hidden;margin-bottom:12px">
-        <div style="height:100%;border-radius:4px;background:var(--amber);width:${Math.min(pct,100)}%"></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;padding:10px;background:rgba(46,230,184,0.06);border-radius:8px;border:1px solid rgba(46,230,184,0.15);margin-bottom:12px">
-        <div style="text-align:center"><div style="font-size:10px;color:var(--text3)">Costo total</div><div style="font-family:'DM Mono',monospace;font-weight:700;color:var(--amber)">${fmtUSD(costoTotal)}</div></div>
-        <div style="text-align:center"><div style="font-size:10px;color:var(--text3)">Ganancia proyectada</div><div style="font-family:'DM Mono',monospace;font-weight:700;color:var(--green)">+${fmtUSD(ganProyect)}</div></div>
-        <div style="text-align:center"><div style="font-size:10px;color:var(--text3)">ROI estimado</div><div style="font-family:'DM Mono',monospace;font-weight:700;color:var(--green)">${roi}%</div></div>
-      </div>
-      <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Gastos realizados</div>
-      <table style="width:100%;border-collapse:collapse;font-size:12px">
-        <thead><tr>
-          <th style="text-align:left;padding:5px 8px;color:var(--text3);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Fecha</th>
-          <th style="text-align:left;padding:5px 8px;color:var(--text3);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Rubro</th>
-          <th style="text-align:left;padding:5px 8px;color:var(--text3);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Descripción</th>
-          <th style="text-align:right;padding:5px 8px;color:var(--text3);font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border)">Monto</th>
-        </tr></thead>
-        <tbody>
-          ${p.gastos.map(g=>`<tr>
-            <td style="padding:6px 8px;color:var(--text2);border-bottom:1px solid rgba(var(--w),0.03)">${g.fecha}</td>
-            <td style="padding:6px 8px;color:var(--text2);border-bottom:1px solid rgba(var(--w),0.03)">${g.rubro}</td>
-            <td style="padding:6px 8px;color:var(--text2);border-bottom:1px solid rgba(var(--w),0.03)">${g.desc}</td>
-            <td style="padding:6px 8px;color:var(--text);font-family:'DM Mono',monospace;text-align:right;border-bottom:1px solid rgba(var(--w),0.03)">${fmtUSD(g.monto)}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-      <button style="background:transparent;border:1px dashed var(--border);color:var(--text3);padding:6px;border-radius:6px;cursor:pointer;font-size:11px;width:100%;margin-top:8px" onclick="agregarGastoProyecto(${p.id})">+ Agregar gasto</button>
-    </div>`;
-  }).join('');
-
-  // Resumen
-  const totalInv = proyectosReciclaje.reduce((s,p)=>s+p.precioCompra+p.presupuestoReciclaje,0);
-  const totalGanProyect = proyectosReciclaje.filter(p=>p.estado!=='vendido').reduce((s,p)=>s+(p.precioVentaEst-p.precioCompra-p.presupuestoReciclaje),0);
-  const totalGanReal = proyectosReciclaje.filter(p=>p.estado==='vendido').reduce((s,p)=>s+(p.precioVentaEst-p.precioCompra-p.presupuestoReciclaje),0);
-  document.getElementById('reciclaje-resumen').innerHTML = `
-    <div><div class="kpi-label">Proyectos</div><div style="font-size:20px;font-weight:700">${proyectosReciclaje.length}</div></div>
-    <div><div class="kpi-label">Capital invertido</div><div style="font-size:20px;font-weight:700;color:var(--amber)">${fmtUSD(totalInv)}</div></div>
-    <div><div class="kpi-label">Ganancia realizada</div><div style="font-size:20px;font-weight:700;color:var(--text3)">${fmtUSD(totalGanReal)}</div></div>
-    <div><div class="kpi-label">Ganancia proyectada</div><div style="font-size:20px;font-weight:700;color:var(--green)">${fmtUSD(totalGanProyect)}</div></div>`;
-}
-
-function agregarGastoProyecto(proyId) {
-  const p = proyectosReciclaje.find(x=>x.id===proyId);
-  if(!p) return;
-  const fecha = prompt('Fecha (DD/MM/AAAA):', new Date().toLocaleDateString('es-AR'));
-  const rubro = prompt('Rubro (Mano de obra / Materiales / Honorarios / Gastos varios):','Materiales');
-  const desc = prompt('Descripción:','');
-  const monto = parseFloat(prompt('Monto USD:','0'))||0;
-  if(desc && monto) {
-    p.gastos.push({fecha,rubro,desc,monto});
-    dbGuardar('reciclaje_gastos',[Date.now(),proyId,fecha,rubro,desc,monto]);
-    renderProyectos();
-  }
-}
-
-function nuevoProyectoFin() {
-  showToast('Funcionalidad disponible próximamente — usá el chat para cargar nuevos proyectos');
-}
-
 function renderPatrimonio() {
   const lista = document.getElementById('patrimonio-lista');
   if(!lista) return;
@@ -4418,6 +4364,452 @@ function agregarBienFin() {
     patrimonioBienes.push({id:Date.now(),nombre,tipo,icono:'📦',valor});
     renderPatrimonio();
   }
+}
+
+// ═══════════════════════════════════════════════
+// RECICLADOS — proyectos de reciclaje inmobiliario (comprar, reformar y vender). 100% real,
+// guardado en Sheets (tipos reciclaje_proyectos / reciclaje_gastos / reciclaje_aportes). Solo Martina.
+// ═══════════════════════════════════════════════
+const RECICLAJE_RUBROS = ['Materiales','Mano de obra','Escrituración','Impuestos','Servicios',
+  'Fletes y logística','Honorarios del administrador','Diseño / arquitecto',
+  'Comisión inmobiliaria de venta','Imprevistos / varios'];
+
+let reciclajeProyectos = [];
+let reciclajeGastos = [];
+let reciclajeAportes = [];
+let reciclajeProyectoActivo = ''; // proyecto activo para el chat ('' = pregunta siempre a cuál)
+let reciclajeProyectoDetalle = ''; // proyecto cuyo detalle se muestra abajo ('' = ninguno)
+let reciclajeDetMes = 'all', reciclajeDetRubro = 'all';
+let chatHistoryRec = [];
+let pendingFileRec = null;
+
+function filaReciclajeProyecto(p){
+  return [p.id, p.nombre, p.ciudad||'', p.fechaCompra||'', p.precioCompra||0, p.presupuestoReciclaje||0,
+    p.precioVentaEst||0, p.estado||'reciclaje', p.fechaVenta||'', p.precioVentaReal||0, p.eliminado||false];
+}
+function filaReciclajeGasto(g){
+  return [g.id, g.proyectoId, g.fecha||'', g.rubro||'', g.descripcion||'', g.monto||0,
+    g.monedaOriginal||'USD', g.montoOriginal||0, g.cotizacion||0, g.proveedor||'',
+    g.etapa||'', g.pagado!==false, g.fechaPago||'', g.eliminado||false];
+}
+function filaReciclajeAporte(a){
+  return [a.id, a.proyectoId, a.origen||'propio', a.nombre||'', a.monto||0, a.fecha||'', a.eliminado||false];
+}
+function siguienteIdReciclaje(arr){ return Math.max(0, ...arr.map(x=>Number(x.id)||0)) + 1; }
+
+async function cargarReciclaje(){
+  const [pRows, gRows, aRows] = await Promise.all([
+    dbLeer('reciclaje_proyectos'), dbLeer('reciclaje_gastos'), dbLeer('reciclaje_aportes')
+  ]);
+  reciclajeProyectos = (pRows||[]).slice(1).filter(r=>r[0]).map(r=>({
+    id:r[0], nombre:r[1]||'', ciudad:r[2]||'', fechaCompra:r[3]||'',
+    precioCompra:parseFloat(r[4])||0, presupuestoReciclaje:parseFloat(r[5])||0,
+    precioVentaEst:parseFloat(r[6])||0, estado:r[7]||'reciclaje',
+    fechaVenta:r[8]||'', precioVentaReal:parseFloat(r[9])||0,
+    eliminado:r[10]==='true'||r[10]===true
+  })).filter(p=>!p.eliminado);
+  reciclajeGastos = (gRows||[]).slice(1).filter(r=>r[0]).map(r=>({
+    id:r[0], proyectoId:r[1], fecha:r[2]||'', rubro:r[3]||'', descripcion:r[4]||'',
+    monto:parseFloat(r[5])||0, monedaOriginal:r[6]||'USD', montoOriginal:parseFloat(r[7])||0,
+    cotizacion:parseFloat(r[8])||0, proveedor:r[9]||'', etapa:r[10]||'',
+    pagado: r[11]==='true'||r[11]===true, fechaPago:r[12]||'',
+    eliminado:r[13]==='true'||r[13]===true
+  })).filter(g=>!g.eliminado);
+  reciclajeAportes = (aRows||[]).slice(1).filter(r=>r[0]).map(r=>({
+    id:r[0], proyectoId:r[1], origen:r[2]||'propio', nombre:r[3]||'',
+    monto:parseFloat(r[4])||0, fecha:r[5]||'', eliminado:r[6]==='true'||r[6]===true
+  })).filter(a=>!a.eliminado);
+}
+
+function gastosRealesProyecto(proyectoId){
+  return reciclajeGastos.filter(g=>String(g.proyectoId)===String(proyectoId)).reduce((s,g)=>s+g.monto,0);
+}
+function gananciaProyecto(p){
+  const ventaRef = p.estado==='vendido' ? p.precioVentaReal : p.precioVentaEst;
+  return ventaRef - p.precioCompra - gastosRealesProyecto(p.id);
+}
+function roiProyecto(p){
+  const costo = p.precioCompra + gastosRealesProyecto(p.id);
+  return costo>0 ? Math.round(gananciaProyecto(p)/costo*100) : 0;
+}
+function diasReciclajeProyecto(p){
+  const ini = parseFechaDDMM(p.fechaCompra);
+  if(!ini) return 0;
+  const fin = p.estado==='vendido' ? (parseFechaDDMM(p.fechaVenta)||new Date()) : new Date();
+  return Math.max(0, Math.round((fin-ini)/86400000));
+}
+
+function renderReciclados(){
+  const sel = document.getElementById('recic-sel-propiedad');
+  if(!sel) return;
+  const activaSel = sel.value || 'all';
+  sel.innerHTML = '<option value="all">Todas</option>' +
+    reciclajeProyectos.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('');
+  if([...sel.options].some(o=>o.value===activaSel)) sel.value = activaSel;
+
+  const selChat = document.getElementById('recic-proyecto-activo');
+  const activaChat = selChat.value || '';
+  selChat.innerHTML = '<option value="">(ninguno — preguntar cada vez)</option>' +
+    reciclajeProyectos.filter(p=>p.estado!=='vendido').map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('');
+  if([...selChat.options].some(o=>o.value===activaChat)) selChat.value = activaChat;
+  reciclajeProyectoActivo = selChat.value;
+
+  const filtroId = sel.value;
+  const proys = filtroId==='all' ? reciclajeProyectos : reciclajeProyectos.filter(p=>String(p.id)===filtroId);
+
+  renderReciclajeKpis(proys);
+  renderReciclajeDeuda(proys);
+  renderReciclajeLista(proys);
+
+  reciclajeProyectoDetalle = filtroId==='all' ? reciclajeProyectoDetalle : filtroId;
+  if(filtroId==='all' && !reciclajeProyectos.some(p=>String(p.id)===String(reciclajeProyectoDetalle))) reciclajeProyectoDetalle = '';
+  renderReciclajeDetalle();
+}
+
+function renderReciclajeKpis(proys){
+  const totalInvertido = proys.reduce((s,p)=>s+p.precioCompra+gastosRealesProyecto(p.id),0);
+  const activos = proys.filter(p=>p.estado!=='vendido');
+  const vendidos = proys.filter(p=>p.estado==='vendido');
+  const gananciaProyectada = activos.reduce((s,p)=>s+gananciaProyecto(p),0);
+  const gananciaReal = vendidos.reduce((s,p)=>s+gananciaProyecto(p),0);
+  const universoRoi = vendidos.length ? vendidos : proys;
+  const mejor = universoRoi.slice().sort((a,b)=>roiProyecto(b)-roiProyecto(a))[0];
+  const diasProm = proys.length ? Math.round(proys.reduce((s,p)=>s+diasReciclajeProyecto(p),0)/proys.length) : 0;
+  const hoy = new Date();
+  const gastoMes = reciclajeGastos.filter(g=>{
+    if(!proys.some(p=>String(p.id)===String(g.proyectoId))) return false;
+    const f = parseFechaDDMM(g.fecha);
+    return f && f.getMonth()===hoy.getMonth() && f.getFullYear()===hoy.getFullYear();
+  }).reduce((s,g)=>s+g.monto,0);
+
+  const kpis1 = document.getElementById('recic-kpis-1');
+  if(kpis1) kpis1.innerHTML = `
+    <div class="kpi"><div class="kpi-label">Proyectos</div><div class="kpi-value">${proys.length}</div></div>
+    <div class="kpi"><div class="kpi-label">Total invertido</div><div class="kpi-value amber">${fmtUSD(totalInvertido)}</div></div>
+    <div class="kpi"><div class="kpi-label">Ganancia proyectada</div><div class="kpi-value green">${fmtUSD(gananciaProyectada)}</div></div>
+    <div class="kpi"><div class="kpi-label">Ganancia real (vendidos)</div><div class="kpi-value green">${fmtUSD(gananciaReal)}</div></div>`;
+  const kpis2 = document.getElementById('recic-kpis-2');
+  if(kpis2) kpis2.innerHTML = `
+    <div class="kpi"><div class="kpi-label">Mejor propiedad (ROI)</div><div class="kpi-value" style="font-size:13px">${mejor?mejor.nombre+' · '+roiProyecto(mejor)+'%':'—'}</div></div>
+    <div class="kpi"><div class="kpi-label">Días en reciclaje (prom.)</div><div class="kpi-value">${diasProm}</div></div>
+    <div class="kpi"><div class="kpi-label">Gasto del mes en curso</div><div class="kpi-value red">${fmtUSD(gastoMes)}</div></div>
+    <div class="kpi"><div class="kpi-label">Proyectos vendidos</div><div class="kpi-value">${vendidos.length}</div></div>`;
+}
+
+function renderReciclajeDeuda(proys){
+  const cont = document.getElementById('recic-deuda-pendiente');
+  if(!cont) return;
+  const pend = reciclajeGastos.filter(g=>!g.pagado && proys.some(p=>String(p.id)===String(g.proyectoId)));
+  if(!pend.length){ cont.innerHTML=''; return; }
+  const total = pend.reduce((s,g)=>s+g.monto,0);
+  const sinFecha = new Date(9999,0,1);
+  const ordenado = pend.slice().sort((a,b)=>(parseFechaDDMM(a.fechaPago)||sinFecha) - (parseFechaDDMM(b.fechaPago)||sinFecha));
+  cont.innerHTML = `
+    <div class="chart-card">
+      <div class="chart-title">⚠️ Deuda pendiente de pago — ${fmtUSD(total)}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr><th style="text-align:left">Propiedad</th><th style="text-align:left">Rubro</th><th style="text-align:left">Proveedor</th><th style="text-align:right">Monto</th><th style="text-align:left">Vencimiento</th></tr></thead>
+        <tbody>${ordenado.map(g=>{
+          const proy = reciclajeProyectos.find(p=>String(p.id)===String(g.proyectoId));
+          const info = colorVencimiento(g.fechaPago);
+          return `<tr>
+            <td>${proy?proy.nombre:'—'}</td><td>${g.rubro}</td><td>${g.proveedor||'—'}</td>
+            <td style="text-align:right">${fmtUSD(g.monto)}</td>
+            <td>${info?`<span style="color:var(${info.color});font-weight:700">${fmtFecha(g.fechaPago)}</span>`:(g.fechaPago||'sin fecha')}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderReciclajeLista(proys){
+  const cont = document.getElementById('recic-lista-proyectos');
+  if(!cont) return;
+  if(!proys.length){ cont.innerHTML = '<div style="color:var(--text3);font-size:12px">Todavía no hay proyectos cargados. Usá el chat de abajo para crear el primero.</div>'; return; }
+  const estadoLabel = {reciclaje:'En reciclaje', venta:'En venta', vendido:'Vendido'};
+  const estadoColor = {reciclaje:'var(--amber)', venta:'var(--blue)', vendido:'var(--green)'};
+  cont.innerHTML = proys.map(p=>{
+    const gastos = gastosRealesProyecto(p.id);
+    const roi = roiProyecto(p);
+    const pct = p.presupuestoReciclaje>0 ? Math.round(gastos/p.presupuestoReciclaje*100) : 0;
+    const sobrepasado = p.presupuestoReciclaje>0 && gastos>p.presupuestoReciclaje;
+    return `<div class="proyecto-fin" style="cursor:pointer" onclick="reciclajeProyectoDetalle='${p.id}';renderReciclajeDetalle();document.getElementById('recic-detalle-wrap').scrollIntoView({behavior:'smooth'})">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div><div style="font-size:14px;font-weight:700">${p.nombre}</div><div style="font-size:11px;color:var(--text3)">Comprado: ${p.fechaCompra||'—'} · ${p.ciudad||''}</div></div>
+        <span style="font-size:10px;padding:3px 8px;border-radius:12px;font-weight:600;color:${estadoColor[p.estado]};background:rgba(255,255,255,0.06)">${estadoLabel[p.estado]||p.estado}</span>
+      </div>
+      <div class="proy-fin-grid">
+        <div class="proy-fin-dato"><div class="proy-fin-label">Precio compra</div><div class="proy-fin-val" style="color:var(--gold2)">${fmtUSD(p.precioCompra)}</div></div>
+        <div class="proy-fin-dato"><div class="proy-fin-label">Gastado real</div><div class="proy-fin-val" style="color:var(--red)">${fmtUSD(gastos)}</div></div>
+        <div class="proy-fin-dato"><div class="proy-fin-label">${p.estado==='vendido'?'Precio venta real':'Precio venta est.'}</div><div class="proy-fin-val" style="color:var(--green)">${fmtUSD(p.estado==='vendido'?p.precioVentaReal:p.precioVentaEst)}</div></div>
+        <div class="proy-fin-dato"><div class="proy-fin-label">ROI</div><div class="proy-fin-val" style="color:var(${roi>=0?'--green':'--red'})">${roi}%</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:4px">
+        <span>Presupuesto estimado vs. gastado real</span><span style="color:${sobrepasado?'var(--red)':'var(--text3)'}">${fmtUSD(gastos)} / ${fmtUSD(p.presupuestoReciclaje)} (${pct}%)</span>
+      </div>
+      <div style="background:var(--bg3);border-radius:4px;height:6px;overflow:hidden;margin-bottom:12px">
+        <div style="height:100%;border-radius:4px;background:${sobrepasado?'var(--red)':'var(--amber)'};width:${Math.min(pct,100)}%"></div>
+      </div>
+      ${p.estado!=='vendido' ? `<button class="btn btn-gold btn-sm" style="margin-top:2px" onclick="event.stopPropagation();marcarVendidoReciclaje('${p.id}')">Marcar como vendido</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderReciclajeDetalle(){
+  const cont = document.getElementById('recic-detalle-wrap');
+  if(!cont) return;
+  if(!reciclajeProyectoDetalle){ cont.innerHTML=''; return; }
+  const p = reciclajeProyectos.find(x=>String(x.id)===String(reciclajeProyectoDetalle));
+  if(!p){ cont.innerHTML=''; return; }
+  const gastosProy = reciclajeGastos.filter(g=>String(g.proyectoId)===String(p.id));
+  const meses = [...new Set(gastosProy.map(g=>{const f=parseFechaDDMM(g.fecha);return f?f.getMonth()+1:0;}))].filter(Boolean).sort((a,b)=>a-b);
+  const gastosFiltrados = gastosProy.filter(g=>{
+    if(reciclajeDetMes!=='all'){ const f=parseFechaDDMM(g.fecha); if(!f || f.getMonth()+1!==parseInt(reciclajeDetMes)) return false; }
+    if(reciclajeDetRubro!=='all' && g.rubro!==reciclajeDetRubro) return false;
+    return true;
+  }).sort((a,b)=>(parseFechaDDMM(a.fecha)||0)-(parseFechaDDMM(b.fecha)||0));
+  const totalFiltrado = gastosFiltrados.reduce((s,g)=>s+g.monto,0);
+  const porRubro = {};
+  gastosProy.forEach(g=>{ porRubro[g.rubro] = (porRubro[g.rubro]||0)+g.monto; });
+  const aportesProy = reciclajeAportes.filter(a=>String(a.proyectoId)===String(p.id));
+  const aportesPorOrigen = {propio:0, socio:0, inversor:0};
+  aportesProy.forEach(a=>{ aportesPorOrigen[a.origen] = (aportesPorOrigen[a.origen]||0)+a.monto; });
+
+  // Estimado (presupuesto cargado antes de empezar la obra) vs. gastado real — para ver si la
+  // proyección de costo se está cumpliendo o se está yendo de boca.
+  const gastoTotalProy = gastosRealesProyecto(p.id);
+  const desvioMonto = gastoTotalProy - p.presupuestoReciclaje;
+  const desvioPct = p.presupuestoReciclaje>0 ? Math.round(desvioMonto/p.presupuestoReciclaje*100) : 0;
+  const pctEjecutado = p.presupuestoReciclaje>0 ? Math.round(gastoTotalProy/p.presupuestoReciclaje*100) : 0;
+  const sobrePresupuesto = desvioMonto>0;
+
+  cont.innerHTML = `
+  <div class="chart-card">
+    <div class="chart-title">Detalle — ${p.nombre}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+      <div class="proy-fin-dato"><div class="proy-fin-label">Presupuesto estimado</div><div class="proy-fin-val" style="color:var(--gold2)">${fmtUSD(p.presupuestoReciclaje)}</div></div>
+      <div class="proy-fin-dato"><div class="proy-fin-label">Gastado real</div><div class="proy-fin-val" style="color:var(--amber)">${fmtUSD(gastoTotalProy)}</div></div>
+      <div class="proy-fin-dato"><div class="proy-fin-label">Desvío</div><div class="proy-fin-val" style="color:var(${sobrePresupuesto?'--red':'--green'})">${desvioMonto>=0?'+':''}${fmtUSD(desvioMonto)} (${desvioPct>=0?'+':''}${desvioPct}%)</div></div>
+      <div class="proy-fin-dato"><div class="proy-fin-label">Ejecutado del presupuesto</div><div class="proy-fin-val" style="color:var(${sobrePresupuesto?'--red':'--text'})">${pctEjecutado}%</div></div>
+    </div>
+    <div style="background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;margin-bottom:16px">
+      <div style="height:100%;border-radius:4px;background:${sobrePresupuesto?'var(--red)':'var(--amber)'};width:${Math.min(pctEjecutado,100)}%"></div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;align-items:flex-end">
+      <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase">Mes</span><br>
+        <select class="filter-select" onchange="reciclajeDetMes=this.value;renderReciclajeDetalle()">
+          <option value="all" ${reciclajeDetMes==='all'?'selected':''}>Todos</option>
+          ${meses.map(m=>`<option value="${m}" ${String(m)===reciclajeDetMes?'selected':''}>${MESES_NOMBRES[m]}</option>`).join('')}
+        </select>
+      </div>
+      <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase">Rubro</span><br>
+        <select class="filter-select" onchange="reciclajeDetRubro=this.value;renderReciclajeDetalle()">
+          <option value="all" ${reciclajeDetRubro==='all'?'selected':''}>Todos</option>
+          ${RECICLAJE_RUBROS.map(r=>`<option value="${r}" ${r===reciclajeDetRubro?'selected':''}>${r}</option>`).join('')}
+        </select>
+      </div>
+      <div style="margin-left:auto;text-align:right"><span style="font-size:10px;color:var(--text3);text-transform:uppercase">Total filtrado</span><br><b style="font-size:16px">${fmtUSD(totalFiltrado)}</b></div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px">
+      <thead><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Rubro</th><th style="text-align:left">Descripción</th><th style="text-align:left">Proveedor</th><th style="text-align:right">Monto</th><th style="text-align:left">Pago</th></tr></thead>
+      <tbody>${gastosFiltrados.map(g=>`<tr>
+        <td>${g.fecha}</td><td>${g.rubro}</td><td>${g.descripcion}</td><td>${g.proveedor||'—'}</td>
+        <td style="text-align:right">${fmtUSD(g.monto)}${g.monedaOriginal==='ARS'?` <small style="color:var(--text3)">($${g.montoOriginal} ARS)</small>`:''}</td>
+        <td>${g.pagado?'<span style="color:var(--green)">Pagado</span>':'<span style="color:var(--red)">Pendiente'+(g.fechaPago?' · '+g.fechaPago:'')+'</span>'}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:14px">Sin gastos para este filtro</td></tr>'}</tbody>
+    </table>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div><canvas id="chartReciclajeRubro" height="180"></canvas></div>
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;margin-bottom:8px">Financiación</div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Capital propio</span><b>${fmtUSD(aportesPorOrigen.propio)}</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Socios</span><b>${fmtUSD(aportesPorOrigen.socio)}</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:10px"><span>Inversores</span><b>${fmtUSD(aportesPorOrigen.inversor)}</b></div>
+        ${aportesProy.map(a=>`<div style="font-size:11px;color:var(--text3);padding:3px 0;border-top:1px solid rgba(255,255,255,0.05)">${a.fecha} — ${a.origen==='propio'?'Capital propio':a.nombre} · ${fmtUSD(a.monto)}</div>`).join('') || '<div style="font-size:11px;color:var(--text3)">Sin aportes cargados</div>'}
+      </div>
+    </div>
+  </div>`;
+
+  destroyChart('chartReciclajeRubro');
+  const c = document.getElementById('chartReciclajeRubro');
+  if(c) charts['chartReciclajeRubro'] = new Chart(c,{
+    type:'doughnut',
+    data:{labels:Object.keys(porRubro), datasets:[{data:Object.values(porRubro), backgroundColor:['#D4AF7A','#FFD36E','#4A9EFF','#2EE6B8','#FF4D97','#A596C4','#7AB3E0','#E0A96D','#38D9B9','#CC9A3D']}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:CT.t2,font:{size:9},boxWidth:8}}}}
+  });
+}
+
+async function marcarVendidoReciclaje(proyectoId){
+  const p = reciclajeProyectos.find(x=>String(x.id)===String(proyectoId));
+  if(!p) return;
+  const precioVentaReal = parseFloat(prompt('Precio de venta real (USD):', p.precioVentaEst||0));
+  if(!precioVentaReal) return;
+  const fechaVenta = prompt('Fecha de venta (dd/mm/aaaa):', fechaHoyDDMM());
+  if(!fechaVenta) return;
+  const anterior = {estado:p.estado, fechaVenta:p.fechaVenta, precioVentaReal:p.precioVentaReal};
+  p.estado = 'vendido'; p.fechaVenta = fechaVenta; p.precioVentaReal = precioVentaReal;
+  const ok = await dbActualizar('reciclaje_proyectos', p.id, filaReciclajeProyecto(p));
+  if(!ok){ Object.assign(p, anterior); showToast('⚠️ No se pudo guardar el cambio'); return; }
+  showToast('✅ Proyecto marcado como vendido');
+  renderReciclados();
+  renderFinanzas();
+}
+
+function handleFileUploadRec(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  pendingFileRec = file;
+  document.getElementById('filePreviewAreaRec').innerHTML = `
+    <div style="padding:8px 16px">
+      <div class="file-preview">📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)
+        <button onclick="clearFileRec()" style="margin-left:8px;background:none;border:none;color:var(--text3);cursor:pointer">✕</button>
+      </div>
+    </div>`;
+}
+function clearFileRec(){
+  pendingFileRec = null;
+  document.getElementById('fileUploadRec').value = '';
+  document.getElementById('filePreviewAreaRec').innerHTML = '';
+}
+
+async function sendChatRec(){
+  const input = document.getElementById('chatInputRec');
+  const text = input.value.trim();
+  if(!text && !pendingFileRec) return;
+  const btn = document.getElementById('sendBtnRec');
+  btn.disabled = true;
+  addMsg(text||(pendingFileRec?`[Archivo: ${pendingFileRec.name}]`:''), 'user', 'chatMessagesRec');
+  input.value=''; input.style.height='auto';
+  const typingEl = addTyping('chatMessagesRec');
+  try{
+    let content = [];
+    if(pendingFileRec){
+      const b64 = await fileToBase64(pendingFileRec);
+      const isImg = pendingFileRec.type.startsWith('image/');
+      content.push(isImg ? {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}} : {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}});
+    }
+    if(text) content.push({type:'text',text});
+
+    const proyectosCtx = reciclajeProyectos.filter(p=>p.estado!=='vendido').map(p=>`id ${p.id}: ${p.nombre}`).join('; ') || '(sin proyectos activos todavía)';
+    const activoCtx = reciclajeProyectoActivo ? (reciclajeProyectos.find(p=>String(p.id)===String(reciclajeProyectoActivo))?.nombre||'') : '';
+
+    const systemPrompt = `Sos el asistente de Martina para la sección RECICLADOS del CRM SOLUMITOS — proyectos de reciclaje inmobiliario (comprar, reformar y vender propiedades). Todo se guarda en USD.
+
+Hoy es ${fechaHoyDDMM()}.
+Proyectos activos existentes: ${proyectosCtx}.
+${activoCtx ? `Proyecto activo seleccionado ahora: "${activoCtx}" (id ${reciclajeProyectoActivo}) — si el mensaje es sobre un gasto o aporte y no aclara otra propiedad, usá este id directamente.` : 'No hay proyecto activo seleccionado — si el mensaje es sobre un gasto o aporte, preguntá SIEMPRE a qué proyecto corresponde (con lista de los proyectos activos de arriba) antes de generar el ACCION, salvo que el mensaje ya lo diga.'}
+
+Rubros válidos para gastos (usá EXACTAMENTE uno de estos, nunca otro): ${RECICLAJE_RUBROS.join(', ')}.
+El precio de compra de la propiedad NO es un gasto — es un dato del proyecto, no uses ningún rubro para eso.
+
+TRES tipos de carga posibles:
+
+1. PROYECTO NUEVO (compra de una propiedad para reciclar) → tipo "reciclaje_proyecto":
+   - nombre (dirección/propiedad), ciudad, fechaCompra (dd/mm/aaaa), precioCompra (USD), presupuestoReciclaje (USD, presupuesto total estimado de la reforma), precioVentaEst (USD, precio de venta estimado una vez terminado).
+   - Preguntá lo que falte. precioVentaEst y presupuestoReciclaje son obligatorios para poder proyectar la ganancia.
+
+2. GASTO de un proyecto ya existente → tipo "reciclaje_gasto":
+   - proyectoId (el id del proyecto, de la lista de arriba o el activo), fecha (dd/mm/aaaa), rubro (de la lista de rubros — inferilo del comprobante/texto y mostralo en el resumen para que lo corrija si hace falta), descripcion, proveedor (si figura).
+   - etapa: "compra" o "venta" — SOLO si el rubro es Escrituración o Impuestos, preguntá a cuál de las dos corresponde. Para el resto de los rubros, etapa va vacía "".
+   - monto y moneda: si el comprobante/texto está en pesos argentinos, preguntá SIEMPRE la cotización del dólar de ese día si no la da, y convertí: monto (USD) = montoOriginal / cotizacion. Devolvé moneda:"ARS", montoOriginal (en pesos) y cotizacion además del monto ya en USD. Si ya está en USD, moneda:"USD", monto en USD directo, montoOriginal y cotizacion en 0.
+   - pagado: true si ya se pagó, false si es una deuda pendiente — preguntá si no es obvio. Si pagado es false, preguntá la fecha límite de pago → fechaPago (dd/mm/aaaa).
+
+3. APORTE de capital a un proyecto (quién puso la plata) → tipo "reciclaje_aporte":
+   - proyectoId, origen: "propio" (capital propio de Martina), "socio" o "inversor" — preguntá cuál si no es obvio, nombre (si es socio/inversor, quién es — si es propio dejalo vacío), monto (USD), fecha (dd/mm/aaaa).
+
+Mostrá SIEMPRE un resumen corto de lo que entendiste (incluyendo el rubro inferido si es un gasto) y preguntá "¿Confirmás que lo cargue?" — esperá la confirmación en un mensaje aparte antes de generar el ACCION. Nunca generes el ACCION en el mismo mensaje que el resumen.
+
+Formato de pregunta cuando falte un dato:
+[PREGUNTA: texto]
+1. opción
+2. opción
+
+Cuando confirme, respondé SOLO con el bloque ACCION correspondiente (y una confirmación breve):
+ACCION:{"tipo":"reciclaje_proyecto","datos":{"nombre":"","ciudad":"","fechaCompra":"","precioCompra":0,"presupuestoReciclaje":0,"precioVentaEst":0}}
+ACCION:{"tipo":"reciclaje_gasto","datos":{"proyectoId":"","fecha":"","rubro":"","descripcion":"","proveedor":"","etapa":"","moneda":"USD","montoOriginal":0,"cotizacion":0,"monto":0,"pagado":true,"fechaPago":""}}
+ACCION:{"tipo":"reciclaje_aporte","datos":{"proyectoId":"","origen":"propio","nombre":"","monto":0,"fecha":""}}
+
+No generes ningún otro tipo de ACCION.`;
+
+    chatHistoryRec.push({role:'user', content});
+    const resp = await fetch('/.netlify/functions/claude',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-6', max_tokens:1200, system:systemPrompt, messages:chatHistoryRec})
+    });
+    const data = await resp.json();
+    const reply = data.content?.[0]?.text || 'Error al conectar con Claude.';
+    chatHistoryRec.push({role:'assistant', content:reply});
+    typingEl.remove();
+    addMsg(reply, 'claude', 'chatMessagesRec');
+
+    const acciones = extraerAcciones(reply);
+    let count = 0;
+    for(const a of acciones){
+      try{ if(await procesarAccionRec(a)) count++; }catch(e){ console.error(e); }
+    }
+    if(count>0){
+      renderReciclados();
+      renderFinanzas();
+      showToast('✅ '+count+' cargado(s) en Reciclados');
+    }
+    clearFileRec();
+  }catch(err){
+    typingEl.remove();
+    addMsg('Error al conectar con Claude.', 'claude', 'chatMessagesRec');
+    console.error(err);
+  }
+  btn.disabled = false;
+}
+
+async function procesarAccionRec(accion){
+  if(accion.tipo==='reciclaje_proyecto'){
+    const d = accion.datos||{};
+    if(!d.nombre) return false;
+    const p = {
+      id: siguienteIdReciclaje(reciclajeProyectos), nombre:d.nombre, ciudad:d.ciudad||'',
+      fechaCompra:d.fechaCompra||fechaHoyDDMM(), precioCompra:parseFloat(d.precioCompra)||0,
+      presupuestoReciclaje:parseFloat(d.presupuestoReciclaje)||0, precioVentaEst:parseFloat(d.precioVentaEst)||0,
+      estado:'reciclaje', fechaVenta:'', precioVentaReal:0, eliminado:false
+    };
+    const ok = await dbGuardar('reciclaje_proyectos', filaReciclajeProyecto(p));
+    if(!ok) return false;
+    reciclajeProyectos.push(p);
+    return true;
+  }
+  if(accion.tipo==='reciclaje_gasto'){
+    const d = accion.datos||{};
+    const proyectoId = d.proyectoId || reciclajeProyectoActivo;
+    if(!proyectoId || !reciclajeProyectos.some(p=>String(p.id)===String(proyectoId))) return false;
+    let monto = parseFloat(d.monto)||0;
+    const montoOriginal = parseFloat(d.montoOriginal)||0, cotizacion = parseFloat(d.cotizacion)||0;
+    if(d.moneda==='ARS' && montoOriginal && cotizacion) monto = Math.round(montoOriginal/cotizacion*100)/100;
+    if(!monto) return false;
+    const g = {
+      id: siguienteIdReciclaje(reciclajeGastos), proyectoId, fecha:d.fecha||fechaHoyDDMM(),
+      rubro: RECICLAJE_RUBROS.includes(d.rubro) ? d.rubro : 'Imprevistos / varios',
+      descripcion:d.descripcion||'', monto, monedaOriginal:d.moneda==='ARS'?'ARS':'USD',
+      montoOriginal, cotizacion, proveedor:d.proveedor||'', etapa:d.etapa||'',
+      pagado: d.pagado!==false, fechaPago: d.pagado===false ? (d.fechaPago||'') : '', eliminado:false
+    };
+    const ok = await dbGuardar('reciclaje_gastos', filaReciclajeGasto(g));
+    if(!ok) return false;
+    reciclajeGastos.push(g);
+    return true;
+  }
+  if(accion.tipo==='reciclaje_aporte'){
+    const d = accion.datos||{};
+    if(!d.proyectoId || !parseFloat(d.monto)) return false;
+    const a = {
+      id: siguienteIdReciclaje(reciclajeAportes), proyectoId:d.proyectoId,
+      origen: ['propio','socio','inversor'].includes(d.origen) ? d.origen : 'propio',
+      nombre:d.nombre||'', monto:parseFloat(d.monto)||0, fecha:d.fecha||fechaHoyDDMM(), eliminado:false
+    };
+    const ok = await dbGuardar('reciclaje_aportes', filaReciclajeAporte(a));
+    if(!ok) return false;
+    reciclajeAportes.push(a);
+    return true;
+  }
+  return false;
 }
 
 let histGran = 'mes';
@@ -4626,10 +5018,12 @@ function renderFinanzas(){
   // Resultado por fuente
   const mesHoy = new Date().getMonth()+1;
   const solumNeto = anio===2026 ? totIng - sumCats(anio, mesHoy, [...GASTOS_CATEGORIAS.solum,...GASTOS_CATEGORIAS.auto]) : totIng*0.7;
-  const enheIng = proyectosReciclaje.length>0?1751:0;
+  const enheIng = 1751;
   const enheEg = sumCats(anio, new Date().getMonth()+1, GASTOS_CATEGORIAS.enhe)*mesActual||1582;
-  const ganProyect = proyectosReciclaje.reduce((s,p)=>s+(p.precioVentaEst-p.precioCompra-p.presupuestoReciclaje),0);
-  const invTotal = proyectosReciclaje.reduce((s,p)=>s+p.precioCompra+p.presupuestoReciclaje,0);
+  // Reciclaje: invertido y ganancia proyectada de los proyectos activos (no vendidos), con gastos reales.
+  const proyectosActivosFin = reciclajeProyectos.filter(p=>p.estado!=='vendido');
+  const invTotal = proyectosActivosFin.reduce((s,p)=>s+p.precioCompra+gastosRealesProyecto(p.id),0);
+  const ganProyect = proyectosActivosFin.reduce((s,p)=>s+(p.precioVentaEst-p.precioCompra-gastosRealesProyecto(p.id)),0);
 
   if(document.getElementById('fin-fuentes')) {
     document.getElementById('fin-fuentes').innerHTML = `
@@ -6769,20 +7163,20 @@ function procesarAccion(accion){
   }
 }
 
-function addMsg(text, role){
+function addMsg(text, role, contId){
   const el = document.createElement('div');
   el.className = `msg msg-${role}`;
   el.textContent = text;
-  document.getElementById('chatMessages').appendChild(el);
+  document.getElementById(contId||'chatMessages').appendChild(el);
   el.scrollIntoView({behavior:'smooth'});
   return el;
 }
 
-function addTyping(){
+function addTyping(contId){
   const el = document.createElement('div');
   el.className='msg msg-claude';
   el.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
-  document.getElementById('chatMessages').appendChild(el);
+  document.getElementById(contId||'chatMessages').appendChild(el);
   el.scrollIntoView({behavior:'smooth'});
   return el;
 }
