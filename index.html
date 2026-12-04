@@ -3419,11 +3419,6 @@ function renderDashboard(){
   const cantCaidas = ops.filter(o=>o.estado==='Caída').length;
   const montoCaidas = ops.filter(o=>o.estado==='Caída').reduce((s,o)=>s+o.comision,0);
 
-  // Objetivo de equipo (facturación bruta anual, sin Martina) — sistema vigente desde 2026
-  const anioObjEquipo = 2026;
-  const factEquipoAnual = operaciones.filter(o=>o.anio===anioObjEquipo && o.estado==='Cobrada' && esDash(o)).reduce((s,o)=>s+(o.comision||0),0);
-  const pctEquipo = Math.min(100, Math.round(factEquipoAnual/(OBJETIVO_EQUIPO_ANUAL+(dashInclMartina?OBJETIVOS_VENDEDOR_BASE.Martina:0))*100));
-
   const fmtN = n => Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:0});
   const cobradasN = ops.filter(o=>o.estado==='Cobrada').length;
   const opsPend = ops.filter(o=>o.estado==='Pendiente');
@@ -3447,11 +3442,18 @@ function renderDashboard(){
     <div class="lg" title="Reservas hechas pero todavía no aceptadas por ambas partes"><i class="s-pend"></i>Pendiente (${opsPend.length+opsPendEneroSiguiente.length}): <b>$ ${fmtN(montoPend)} USD</b></div>`;
   document.getElementById('dg-periodo').textContent = (mes==='all' ? 'Año' : MESES_NOMBRES[parseInt(mes)]) + ' ' + anio;
   document.getElementById('dg-ring').style.background = `conic-gradient(var(--green) 0 ${Math.min(100,pctCobrado)}%,rgba(var(--w),.12) ${Math.min(100,pctCobrado)}% 100%)`;
-  const faltan = Math.max(0, objetivo - cobradas);
-  // Objetivo del mes en curso (equipo): mismo criterio que la ficha individual — en nov/dic/ene
-  // (cierre del año) es lo que le falta al equipo para el objetivo anual, dividido en 3; en el
-  // resto de los meses es la porción estacional normal del objetivo anual. Si está filtrando por
-  // "Año completo" en vez de un mes puntual, se usa el mes real de hoy.
+  // "Falta para el objetivo" es siempre sobre el año completo, sin importar qué mes se esté
+  // filtrando en el resto del tablero — antes usaba "cobradas" (que si hay un mes puntual
+  // filtrado, es solo lo cobrado ESE mes), así que al filtrar por un mes mostraba como "falta"
+  // casi todo el objetivo anual aunque ya se hubiera cobrado casi todo en los meses anteriores.
+  const cobradaAnualTotal = operaciones.filter(o=>esDash(o) && o.anio===anio && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+  const faltan = Math.max(0, objetivo - cobradaAnualTotal);
+  // Objetivo del mes en curso (equipo): el objetivo anual pendiente, prorrateado entre los meses
+  // que quedan — sube o baja según lo ya facturado en los meses anteriores (si vas atrasado, el
+  // objetivo del mes sube para compensar; si vas adelantado, baja). En nov/dic/ene (cierre del
+  // año) se sigue usando /3 porque lo reservado en nov/dic se suele cobrar recién en enero y ese
+  // cobro cuenta para el objetivo del año que cierra. Si está filtrando por "Año completo" en vez
+  // de un mes puntual, se usa el mes real de hoy.
   const mesParaHud = mesNum || (new Date().getMonth()+1);
   const esMesDeCierreHud = mesParaHud===11 || mesParaHud===12 || mesParaHud===1;
   let objMesHud;
@@ -3460,7 +3462,9 @@ function renderDashboard(){
     const factEquipoCobradaCierreHud = operaciones.filter(o=>esDash(o) && o.anio===anioCierreHud && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
     objMesHud = Math.round(Math.max(0, objetivo - factEquipoCobradaCierreHud) / 3);
   } else {
-    objMesHud = Math.round(objetivo * pesoMensual(mesParaHud));
+    const factEquipoAcumHud = operaciones.filter(o=>esDash(o) && o.anio===anio && o.mes<mesParaHud && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+    const mesesRestantesHud = 11 - mesParaHud; // meses que quedan hasta octubre inclusive (nov/dic/ene son el cierre, aparte)
+    objMesHud = Math.round(Math.max(0, objetivo - factEquipoAcumHud) / Math.max(1, mesesRestantesHud));
   }
   const factMesHud = operaciones.filter(o=>esDash(o) && o.anio===anio && o.mes===mesParaHud && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
   const pctMesHud = objMesHud>0 ? Math.round(factMesHud/objMesHud*100) : 0;
@@ -5170,7 +5174,20 @@ function renderSeguimientoEquipo(){
   const pendienteMes = opsMes.filter(o=>o.estado==='Pendiente').reduce((s,o)=>s+(o.comision||0),0);
   const caidasMes = opsMes.filter(o=>o.estado==='Caída');
   const montoCaidasMes = caidasMes.reduce((s,o)=>s+(o.comision||0),0);
-  const objMes = Math.round(OBJETIVO_EQUIPO_ANUAL * pesoMensual(mes));
+  // Objetivo del mes: en nov/dic/ene (cierre del año) es lo que le falta al equipo para el
+  // objetivo anual, dividido en 3 (lo reservado en nov/dic se cobra recién en enero y cuenta para
+  // el año que cierra); el resto de los meses es el objetivo anual pendiente prorrateado entre los
+  // meses que quedan hasta octubre — sube o baja según lo ya facturado en los meses anteriores.
+  const esMesDeCierreEq = mes===11 || mes===12 || mes===1;
+  let objMes;
+  if(esMesDeCierreEq){
+    const anioCierreEq = mes===1 ? anio-1 : anio;
+    const factEquipoCierreEq = operaciones.filter(o=>SEG_EQUIPO_AGENTES.includes(normAgente(o.agente)) && o.anio===anioCierreEq && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+    objMes = Math.round(Math.max(0, OBJETIVO_EQUIPO_ANUAL - factEquipoCierreEq) / 3);
+  } else {
+    const factEquipoAcumEq = operaciones.filter(o=>SEG_EQUIPO_AGENTES.includes(normAgente(o.agente)) && o.anio===anio && o.mes<mes && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+    objMes = Math.round(Math.max(0, OBJETIVO_EQUIPO_ANUAL - factEquipoAcumEq) / Math.max(1, 11-mes));
+  }
   const objMesAHoy = Math.round(objMes * fraccionMes);
   const pc = v => objMes>0 ? Math.min(100, v/objMes*100) : 0;
   const pctCobrado = objMes>0 ? Math.round(factMes/objMes*100) : 0;
@@ -5251,7 +5268,17 @@ function renderSeguimientoEquipo(){
     const pctTotal = pcts.length ? Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length) : 0;
     const accPct = accionesSemanaPct(ag, mes, anio);
     const factMesAg = d.f || 0;
-    const objMesAg = Math.round((obj.f||30000) * pesoMensual(mes));
+    // Mismo criterio que el objetivo del equipo: cierre nov/dic/ene = lo que falta /3; el resto
+    // de los meses, el objetivo anual propio pendiente prorrateado entre los meses que quedan.
+    let objMesAg;
+    if(esMesDeCierreEq){
+      const anioCierreAg = mes===1 ? anio-1 : anio;
+      const facAgCierre = operaciones.filter(o=>normAgente(o.agente)===ag && o.anio===anioCierreAg && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+      objMesAg = Math.round(Math.max(0, (obj.f||30000) - facAgCierre) / 3);
+    } else {
+      const facAgAcum = operaciones.filter(o=>normAgente(o.agente)===ag && o.anio===anio && o.mes<mes && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+      objMesAg = Math.round(Math.max(0, (obj.f||30000) - facAgAcum) / Math.max(1, 11-mes));
+    }
     const pctFactAg = objMesAg>0 ? Math.round(factMesAg/objMesAg*100) : 0;
     return {ag, metricas, pctTotal, enRitmo: pctTotal >= Math.round(fraccionMes*100), accPct, factMesAg, objMesAg, pctFactAg};
   }).sort((a,b)=>b.pctTotal-a.pctTotal);
@@ -5545,7 +5572,11 @@ function renderSeguimiento(){
       const faltaEquipo = Math.max(0, OBJETIVO_EQUIPO_ANUAL - factEquipoCobradaCierre);
       objMesVendedor = Math.round(faltaEquipo/3);
     } else {
-      objMesVendedor = Math.round((obj.f||30000) * pesoMensual(mesHoy));
+      // El objetivo del mes es el objetivo anual propio pendiente, prorrateado entre los meses
+      // que quedan hasta octubre — sube o baja según lo que ya facturó en los meses anteriores.
+      const facVendedorAcum = operaciones.filter(o=>normAgente(o.agente)===normAgente(vendedor) && o.anio===anioSeg && o.mes<mesHoy && o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+      const mesesRestantesVendedor = 11 - mesHoy;
+      objMesVendedor = Math.round(Math.max(0, (obj.f||30000) - facVendedorAcum) / Math.max(1, mesesRestantesVendedor));
     }
     const pctMesVendedor = objMesVendedor>0 ? Math.round(dMes.f/objMesVendedor*100) : 0;
 
