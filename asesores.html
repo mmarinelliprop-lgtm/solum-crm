@@ -34,7 +34,8 @@
 *::-webkit-scrollbar{height:9px;width:9px;}
 *::-webkit-scrollbar-track{background:var(--bg2);border-radius:6px;}
 *::-webkit-scrollbar-thumb{background:var(--gold3);border-radius:6px;}
-body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;position:relative;}
+html{overflow-x:hidden;max-width:100vw;}
+body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;position:relative;max-width:100vw;overflow-x:hidden;}
 .bokeh{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bokeh-a);pointer-events:none;}
 .bokeh i{position:absolute;border-radius:50%;filter:blur(22px);opacity:var(--bokeh-op);}
 .bokeh .metatron{position:absolute;pointer-events:none;}
@@ -92,7 +93,7 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
 .kpi-tier{padding:14px 0;border-top:1px solid rgba(var(--w),0.07);}
 .kpi-tier:first-child{padding-top:0;border-top:none;}
 .kpi-tier-label{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
-.fact-bar-wrap{position:relative;height:16px;border-radius:9px;background:rgba(var(--w),.08);border:1px solid rgba(var(--w),.14);margin-top:8px;}
+.fact-bar-wrap{position:relative;height:16px;border-radius:9px;background:rgba(var(--w),.08);border:1px solid rgba(var(--w),.14);margin-top:22px;}
 .fact-bar-fill{height:100%;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#6ff3e6,#14a99c);box-shadow:0 0 10px rgba(45,212,196,.35);}
 .fact-marker{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold);box-shadow:0 0 6px var(--gold);z-index:2;}
 .fact-marker-lbl{position:absolute;top:-16px;transform:translateX(-50%);font-size:8px;color:var(--gold2);font-weight:700;white-space:nowrap;}
@@ -124,7 +125,8 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
 .typing span:nth-child(2){animation-delay:.15s;}
 .typing span:nth-child(3){animation-delay:.3s;}
 @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
-.mis-ops-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;}
+#mis-ops-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.mis-ops-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;min-width:640px;}
 .mis-ops-table th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--text3);padding:6px 8px;border-bottom:1px solid var(--edge);}
 .mis-ops-table td{padding:7px 8px;border-bottom:1px solid rgba(var(--w),0.04);}
 .pep-banner{border-radius:16px;padding:14px 18px;margin-bottom:16px;font-size:13px;font-weight:700;text-align:center;}
@@ -161,6 +163,12 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);backdrop-filter:var(--glass-blur);color:var(--text);padding:10px 18px;border-radius:10px;font-size:12px;border:1px solid var(--edge);z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;}
 .toast.show{opacity:1;}
 .err{color:var(--red);font-size:12px;margin-top:10px;min-height:16px;}
+/* Mobile: pestañas en grilla (nada que deslizar de costado) y botones/selects más fáciles de tocar. */
+@media (max-width:480px){
+  .tabs{overflow-x:visible;flex-wrap:wrap;}
+  .tab-btn{flex:1 1 48%;padding:10px 6px;font-size:11.5px;white-space:normal;}
+  button, .btn, select, .filter-select, .inp{min-height:38px;}
+}
 </style>
 </head>
 <body>
@@ -1006,12 +1014,12 @@ function renderFichaPersonal(){
         <div class="fact-marker${facturacion>=objetivoBase?' done':''}" style="left:${leftObj}%"></div>
         <div class="fact-marker-lbl${facturacion>=objetivoBase?' done':''}" style="left:${leftObj}%">🎯 ${fmtN2(objetivoBase)}</div>
         <div class="fact-marker${facturacion>=premioViaje?' done':''}" style="left:${leftViaje}%"></div>
-        <div class="fact-marker-lbl${facturacion>=premioViaje?' done':''}" style="left:${leftViaje}%;${leftViaje>85?'transform:translateX(-100%)':''}">✈️ ${fmtN2(premioViaje)}</div>
+        <div class="fact-marker-lbl${facturacion>=premioViaje?' done':''}" style="left:${leftViaje}%;top:-30px;${leftViaje>85?'transform:translateX(-100%)':''}">✈️ ${fmtN2(premioViaje)}</div>
         ${enEscalera50 ? `
         <div class="fact-marker${facturacion>=NIVEL60_UMBRAL?' done':''}" style="left:${left60}%"></div>
         <div class="fact-marker-lbl${facturacion>=NIVEL60_UMBRAL?' done':''}" style="left:${left60}%;${left60>85?'transform:translateX(-100%)':''}">📈 60%: ${fmtN2(NIVEL60_UMBRAL)}</div>
         <div class="fact-marker${facturacion>=NIVEL70_UMBRAL?' done':''}" style="left:${left70}%"></div>
-        <div class="fact-marker-lbl${facturacion>=NIVEL70_UMBRAL?' done':''}" style="left:${left70}%;${left70>85?'transform:translateX(-100%)':''}">📈 70%: ${fmtN2(NIVEL70_UMBRAL)}</div>` : ''}
+        <div class="fact-marker-lbl${facturacion>=NIVEL70_UMBRAL?' done':''}" style="left:${left70}%;top:-30px;${left70>85?'transform:translateX(-100%)':''}">📈 70%: ${fmtN2(NIVEL70_UMBRAL)}</div>` : ''}
       </div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:10.5px;color:var(--text2)">
         <span title="Facturación bruta pendiente, no tu comisión personal">Conformado (bruto): <b>${fmtN2(facPorCobrar)}</b></span>
@@ -1936,25 +1944,40 @@ function renderMisOperaciones(){
     return fb-fa;
   });
   // El mes elegido filtra la tabla por fecha de cobro (mismo criterio que el resto de la app).
-  // "Total a cobrar" (pendientes/por cobrar) siempre es global, no depende del mes elegido —
-  // lo pendiente sigue pendiente sin importar qué mes se esté mirando.
+  // La tabla, si se elige "Todos", muestra el historial completo (todos los años). Los totales de
+  // arriba en cambio van siempre acotados al año en curso cuando es "Todos" — antes usaban "todas"
+  // directamente, así que "Total cobrado (año completo)" en realidad sumaba TODOS los años juntos,
+  // un número que no coincidía con nada (ese era el "tira cualquier número").
   const ops = mesSel==='all' ? todas : todas.filter(o=>o.mes===parseInt(mesSel) && o.anio===anio);
+  const opsParaTotales = mesSel==='all' ? todas.filter(o=>o.anio===anio) : ops;
   if(!todas.length){ el.innerHTML = '<div style="color:var(--text3);font-size:12px;margin-top:10px">Todavía no tenés operaciones cargadas.</div>'; return; }
   const esFranco = sesionActiva==='Franco';
   const estadoColor = {Cobrada:'var(--green)','Por cobrar':'var(--amber)',Caída:'var(--red)',Pendiente:'var(--red)'};
   const estadoLabel = {Cobrada:'Cobrada','Por cobrar':'Conformado',Caída:'Caída',Pendiente:'Pendiente'};
-  const totalACobrar = todas.filter(o=>o.estado==='Pendiente'||o.estado==='Por cobrar').reduce((s,o)=>s+(o.comision||0),0);
-  const totalCobrado = ops.filter(o=>o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
-  const labelCobrado = mesSel==='all' ? 'Total cobrado (año completo)' : 'Total cobrado en '+MESES_NOMBRES[parseInt(mesSel)];
+  // Conformado y Pendiente son plata sin cobrar todavía: no dependen del mes elegido, siguen
+  // pendientes sin importar qué mes se esté mirando. Facturado y Ganancia sí respetan el mes/año.
+  const totalConformado = todas.filter(o=>o.estado==='Por cobrar').reduce((s,o)=>s+(o.comision||0),0);
+  const totalPendiente = todas.filter(o=>o.estado==='Pendiente').reduce((s,o)=>s+(o.comision||0),0);
+  const totalFacturado = opsParaTotales.filter(o=>o.estado==='Cobrada').reduce((s,o)=>s+(o.comision||0),0);
+  const gananciaCobrada = opsParaTotales.filter(o=>o.estado==='Cobrada').reduce((s,o)=>s+(o.comision_vendedor||0),0);
+  const periodoLabel = mesSel==='all' ? '(año completo)' : 'en '+MESES_NOMBRES[parseInt(mesSel)];
   el.innerHTML = `
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 14px">
-    <div style="flex:1;min-width:200px;padding:12px 16px;background:var(--card2);border:1px solid rgba(255,255,255,0.08);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
-      <span style="font-size:12px;color:var(--text3)">Facturación bruta a cobrar (pendientes + por cobrar)</span>
-      <span style="font-size:18px;font-weight:800;color:var(--amber)">${fmtN2(totalACobrar)}</span>
+    <div style="flex:1;min-width:190px;padding:12px 16px;background:var(--card2);border:1px solid rgba(255,255,255,0.08);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:var(--text3)">Total facturado ${periodoLabel}</span>
+      <span style="font-size:18px;font-weight:800;color:var(--text)">${fmtN2(totalFacturado)}</span>
     </div>
-    <div style="flex:1;min-width:200px;padding:12px 16px;background:var(--card2);border:1px solid rgba(255,255,255,0.08);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
-      <span style="font-size:12px;color:var(--text3)">${labelCobrado}</span>
-      <span style="font-size:18px;font-weight:800;color:var(--green)">${fmtN2(totalCobrado)}</span>
+    <div style="flex:1;min-width:190px;padding:12px 16px;background:var(--card2);border:1px solid rgba(255,255,255,0.08);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:var(--text3)">Total conformado</span>
+      <span style="font-size:18px;font-weight:800;color:var(--amber)">${fmtN2(totalConformado)}</span>
+    </div>
+    <div style="flex:1;min-width:190px;padding:12px 16px;background:var(--card2);border:1px solid rgba(255,255,255,0.08);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:var(--text3)">Total pendiente</span>
+      <span style="font-size:18px;font-weight:800;color:var(--red)">${fmtN2(totalPendiente)}</span>
+    </div>
+    <div style="flex:1;min-width:190px;padding:12px 16px;background:var(--card2);border:1px solid rgba(255,255,255,0.08);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:var(--text3)">Mi ganancia ya cobrada ${periodoLabel}</span>
+      <span style="font-size:18px;font-weight:800;color:var(--green)">${fmtN2(gananciaCobrada)}</span>
     </div>
   </div>
   ${!ops.length ? '<div style="color:var(--text3);font-size:12px;margin-top:10px">Sin operaciones en ese mes.</div>' : `
@@ -1962,12 +1985,12 @@ function renderMisOperaciones(){
     <th>Propiedad</th><th>Precio</th><th>% Comisión</th><th>Facturación bruta</th><th>Mi comisión</th><th>Estado</th><th>Fecha de reserva</th><th>Fecha de cobro</th><th>Vencimiento</th>${esFranco?'<th></th>':''}
   </tr></thead><tbody>
     ${ops.map(o=> esFranco ? `<tr>
-      <td><input class="inp" style="min-width:140px" value="${o.propiedad||''}" onchange="actualizarOpPropia('${o.id}','propiedad',this.value)"></td>
-      <td><input class="inp" style="width:90px" type="number" value="${o.precio||0}" onchange="actualizarOpPropia('${o.id}','precio',this.value)"></td>
-      <td><input class="inp" style="width:70px" type="number" step="0.01" value="${o.precio ? (o.comision/o.precio*100).toFixed(2) : 3}" onchange="actualizarOpPropia('${o.id}','pctComision',this.value)"></td>
-      <td><input class="inp" style="width:90px" type="number" value="${o.comision||0}" onchange="actualizarOpPropia('${o.id}','comision',this.value)"></td>
-      <td>${fmtN2(o.comision_vendedor)}</td>
-      <td>
+      <td data-label="Propiedad"><input class="inp" style="min-width:140px" value="${o.propiedad||''}" onchange="actualizarOpPropia('${o.id}','propiedad',this.value)"></td>
+      <td data-label="Precio"><input class="inp" style="width:90px" type="number" value="${o.precio||0}" onchange="actualizarOpPropia('${o.id}','precio',this.value)"></td>
+      <td data-label="% Comisión"><input class="inp" style="width:70px" type="number" step="0.01" value="${o.precio ? (o.comision/o.precio*100).toFixed(2) : 3}" onchange="actualizarOpPropia('${o.id}','pctComision',this.value)"></td>
+      <td data-label="Facturación bruta"><input class="inp" style="width:90px" type="number" value="${o.comision||0}" onchange="actualizarOpPropia('${o.id}','comision',this.value)"></td>
+      <td data-label="Mi comisión">${fmtN2(o.comision_vendedor)}</td>
+      <td data-label="Estado">
         <select class="inp" onchange="actualizarOpPropia('${o.id}','estado',this.value)">
           <option value="Pendiente" ${o.estado==='Pendiente'?'selected':''}>Pendiente</option>
           <option value="Por cobrar" ${o.estado==='Por cobrar'?'selected':''}>Conformado</option>
@@ -1975,20 +1998,20 @@ function renderMisOperaciones(){
           <option value="Caída" ${o.estado==='Caída'?'selected':''}>Caída</option>
         </select>
       </td>
-      <td><input class="inp" style="width:130px" type="date" value="${ddmmToISO(o.fechaReserva)}" onchange="actualizarOpPropia('${o.id}','fechaReserva',this.value)"></td>
-      <td><input class="inp" style="width:130px" type="date" value="${ddmmToISO(o.fechaEsc)}" onchange="actualizarOpPropia('${o.id}','fechaEsc',this.value)"></td>
-      <td>${o.estado==='Pendiente' ? `<input class="inp" style="width:130px${colorVencimiento(o.vencimiento)?';color:var('+colorVencimiento(o.vencimiento).color+');font-weight:800':''}" type="date" value="${ddmmToISO(o.vencimiento)}" onchange="actualizarOpPropia('${o.id}','vencimiento',this.value)">` : '—'}</td>
-      <td><button onclick="eliminarOpPropia('${o.id}')" title="Eliminar operación" style="background:var(--card2);color:var(--red);border:1px solid var(--red);border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button></td>
+      <td data-label="Fecha de reserva"><input class="inp" style="width:130px" type="date" value="${ddmmToISO(o.fechaReserva)}" onchange="actualizarOpPropia('${o.id}','fechaReserva',this.value)"></td>
+      <td data-label="Fecha de cobro"><input class="inp" style="width:130px" type="date" value="${ddmmToISO(o.fechaEsc)}" onchange="actualizarOpPropia('${o.id}','fechaEsc',this.value)"></td>
+      <td data-label="Vencimiento">${o.estado==='Pendiente' ? `<input class="inp" style="width:130px${colorVencimiento(o.vencimiento)?';color:var('+colorVencimiento(o.vencimiento).color+');font-weight:800':''}" type="date" value="${ddmmToISO(o.vencimiento)}" onchange="actualizarOpPropia('${o.id}','vencimiento',this.value)">` : '—'}</td>
+      <td data-label="Acciones"><button onclick="eliminarOpPropia('${o.id}')" title="Eliminar operación" style="background:var(--card2);color:var(--red);border:1px solid var(--red);border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button></td>
     </tr>` : `<tr>
-      <td>${o.propiedad||''}</td>
-      <td>${fmtN2(o.precio||0)}</td>
-      <td>${o.precio ? (o.comision/o.precio*100).toFixed(1).replace(/\.0$/,'') : '—'}%</td>
-      <td>${fmtN2(o.comision)}</td>
-      <td>${fmtN2(o.comision_vendedor)}</td>
-      <td style="color:${estadoColor[o.estado]||'var(--text3)'};font-weight:700">${o.estado==='Pendiente'?`<span style="background:var(--red);color:#fff;padding:2px 8px;border-radius:6px;font-weight:800">Pendiente</span>`:(estadoLabel[o.estado]||o.estado)}</td>
-      <td>${o.fechaReserva||'—'}</td>
-      <td>${o.fechaEsc||'—'}</td>
-      <td>${o.estado==='Pendiente' && o.vencimiento ? `<span style="color:var(${(colorVencimiento(o.vencimiento)||{}).color||'--text3'});font-weight:800">${o.vencimiento}</span>` : '—'}</td>
+      <td data-label="Propiedad">${o.propiedad||''}</td>
+      <td data-label="Precio">${fmtN2(o.precio||0)}</td>
+      <td data-label="% Comisión">${o.precio ? (o.comision/o.precio*100).toFixed(1).replace(/\.0$/,'') : '—'}%</td>
+      <td data-label="Facturación bruta">${fmtN2(o.comision)}</td>
+      <td data-label="Mi comisión">${fmtN2(o.comision_vendedor)}</td>
+      <td data-label="Estado" style="color:${estadoColor[o.estado]||'var(--text3)'};font-weight:700">${o.estado==='Pendiente'?`<span style="background:var(--red);color:#fff;padding:2px 8px;border-radius:6px;font-weight:800">Pendiente</span>`:(estadoLabel[o.estado]||o.estado)}</td>
+      <td data-label="Fecha de reserva">${o.fechaReserva||'—'}</td>
+      <td data-label="Fecha de cobro">${o.fechaEsc||'—'}</td>
+      <td data-label="Vencimiento">${o.estado==='Pendiente' && o.vencimiento ? `<span style="color:var(${(colorVencimiento(o.vencimiento)||{}).color||'--text3'});font-weight:800">${o.vencimiento}</span>` : '—'}</td>
     </tr>`).join('')}
   </tbody></table>`}`;
 }
