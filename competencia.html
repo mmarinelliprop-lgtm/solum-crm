@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOLUMITOS — Competencia de Captaciones</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23181c33'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%232c3157' stroke-width='7'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%232dd4bf' stroke-width='7' stroke-dasharray='95 138' stroke-linecap='round' transform='rotate(-90 32 32)'/%3E%3Ctext x='32' y='38' font-family='Arial' font-weight='800' font-size='18' fill='%23f4f5fa' text-anchor='middle'%3ECC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#181c33;
+  --card:#242849;
+  --card2:#2c3157;
+  --border:#383e6b;
+  --text:#f4f5fa;
+  --text-sec:#9a9fc9;
+  --text-muted:#6b70a0;
+  --teal:#2dd4bf;
+  --lila:#a78bfa;
+  --magenta:#f472b6;
+  --azul:#38bdf8;
+  --verde:#34d399;
+  --naranja:#fb923c;
+  --rojo:#f87171;
+  --amarillo:#fbbf24;
+}
+*{box-sizing:border-box;}
+html{overflow-x:hidden;max-width:100vw;}
+body{
+  margin:0;max-width:100vw;overflow-x:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Manrope',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:1140px;margin:0 auto;padding:22px 20px 60px;}
+.header{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;
+  background:var(--card);
+  border-radius:20px;
+  padding:16px 22px;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);
+}
+.header-left{display:flex;align-items:center;gap:12px;}
+.logo-dot{
+  width:38px;height:38px;border-radius:12px;
+  background:linear-gradient(135deg,var(--lila),var(--magenta));
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#1a1030;flex-shrink:0;
+}
+.header h1{font-size:16px;font-weight:800;margin:0;letter-spacing:.02em;}
+.header p{margin:2px 0 0;color:var(--text-sec);font-size:12.5px;font-weight:600;}
+.header-icons{display:flex;gap:10px;align-items:center;}
+.hicon{
+  width:34px;height:34px;border-radius:10px;background:var(--card2);
+  display:flex;align-items:center;justify-content:center;color:var(--text-sec);font-size:15px;border:none;cursor:pointer;
+}
+.modo-pill{font-size:10.5px;font-weight:800;padding:6px 12px;border-radius:20px;display:flex;align-items:center;gap:6px;}
+.modo-pill.view{background:var(--card2);color:var(--text-sec);}
+.modo-pill.edit{background:#0f3d33;color:var(--verde);}
+.tabs{display:flex;gap:4px;margin-bottom:18px;background:var(--card);border-radius:14px;padding:5px;overflow-x:auto;}
+.tab{
+  padding:9px 16px;background:none;border:none;color:var(--text-sec);
+  font-family:'Manrope',sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;
+  border-radius:10px;white-space:nowrap;transition:.15s;
+}
+.tab:hover{color:var(--text);}
+.tab.active{color:#0b2e2b;background:var(--teal);}
+.view{display:none;}
+.view.active{display:block;}
+.card{
+  background:var(--card);
+  border-radius:20px;
+  padding:18px 20px;
+  margin-bottom:14px;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);
+}
+h2.section-title{font-size:13.5px;font-weight:800;margin:0 0 12px;color:var(--text-sec);text-transform:uppercase;letter-spacing:.03em;}
+.dash-hero-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px;}
+.hero-card{display:flex;align-items:center;gap:22px;flex-wrap:wrap;}
+@media(min-width:751px){.hero-card{flex-wrap:nowrap;}}
+.hero-ring-col{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+.hero-data-col{flex:1;min-width:260px;}
+.hero-alert{
+  font-size:12px;font-weight:800;padding:8px 14px;border-radius:14px;margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.hero-alert.ok{background:#0f3d33;color:var(--verde);}
+.hero-alert.warn{background:#3d2a0f;color:var(--naranja);}
+.hero-alert.bad{background:#3d1620;color:var(--rojo);}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring{
+  width:118px;height:118px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.ring-inner{
+  width:88px;height:88px;border-radius:50%;background:var(--card);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.ring-inner .big{font-size:19px;font-weight:800;}
+.ring-inner .small{font-size:9.5px;color:var(--text-sec);font-weight:700;margin-top:1px;}
+.ring-legend{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;justify-content:center;}
+.ring-legend span{font-size:10px;color:var(--text-sec);display:flex;align-items:center;gap:5px;font-weight:600;}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.mini-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mini-stat{
+  background:var(--card2);border-radius:16px;padding:12px 14px;
+}
+.mini-stat .label{font-size:10.5px;color:var(--text-sec);font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+.mini-stat .value{font-size:20px;font-weight:800;}
+.mini-stat.full{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;}
+.pill-badge{
+  font-size:11px;font-weight:800;padding:5px 12px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;
+}
+.pill-verde{background:#0f3d33;color:var(--verde);}
+.pill-naranja{background:#3d2a0f;color:var(--naranja);}
+.pill-azul{background:#0f2a3d;color:var(--azul);}
+.chart-wrap{position:relative;height:200px;}
+.ranking-compact{width:100%;border-collapse:collapse;font-size:12.5px;}
+.ranking-compact th{text-align:left;color:var(--text-muted);font-weight:700;font-size:10px;text-transform:uppercase;padding:0 8px 8px;letter-spacing:.04em;}
+.ranking-compact td{padding:8px;vertical-align:middle;}
+.ranking-compact tr{background:var(--card2);}
+.ranking-compact tr td:first-child{border-radius:12px 0 0 12px;}
+.ranking-compact tr td:last-child{border-radius:0 12px 12px 0;}
+.ranking-compact tr + tr{box-shadow:0 6px 0 -4px var(--card);}
+.rc-pos{width:24px;height:24px;border-radius:8px;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:var(--text-sec);}
+.rc-pos.top1{background:var(--teal);color:#0b2e2b;}
+.rc-pos.top2{background:var(--lila);color:#1a1030;}
+.rc-pos.top3{background:var(--naranja);color:#331a00;}
+.mini-bar{height:6px;border-radius:4px;background:var(--card);overflow:hidden;width:100%;min-width:60px;}
+.mini-bar-fill{height:100%;border-radius:4px;}
+.mini-bar-fill.i{background:var(--azul);}
+.mini-bar-fill.p{background:linear-gradient(90deg,var(--lila),var(--magenta));}
+select,input,textarea,button{
+  font-family:'Manrope',sans-serif;background:var(--card2);border:1px solid var(--border);
+  color:var(--text);border-radius:10px;padding:9px 12px;font-size:14px;
+}
+select:focus,input:focus,textarea:focus{outline:1px solid var(--teal);}
+label{font-size:12px;color:var(--text-sec);display:block;margin-bottom:5px;font-weight:600;}
+.field{margin-bottom:14px;}
+.btn{cursor:pointer;font-weight:700;border:none;transition:.15s;border-radius:20px;padding:10px 18px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primary{background:var(--teal);color:#0b2e2b;}
+.btn-primary:hover{opacity:.88;}
+.btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--teal);}
+.btn-danger{background:var(--rojo);color:#330a0a;}
+.agent-card{background:var(--card);border-radius:20px;padding:14px 20px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,.18);border-left:4px solid var(--border);}
+.agent-card.ritmo-ok{border-left-color:var(--verde);}
+.agent-card.ritmo-mal{border-left-color:var(--rojo);}
+.agent-summary-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer;}
+.agent-summary-name{font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;width:220px;flex-shrink:0;text-align:center;}
+@media(max-width:700px){.agent-summary-name{width:100%;justify-content:flex-start;text-align:left;}}
+.agent-summary-bars{flex:1;min-width:180px;display:flex;flex-direction:column;gap:4px;}
+.agent-summary-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.expand-arrow{transition:transform .2s;color:var(--text-sec);font-size:14px;flex-shrink:0;}
+.expand-arrow.open{transform:rotate(180deg);}
+.agent-detail{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
+.agent-detail.open{display:block;}
+.compromiso-box{background:var(--card2);border-radius:14px;padding:14px 16px;margin-bottom:14px;}
+.compromiso-item{background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
+.compromiso-box .field{margin-bottom:10px;}
+.compromiso-box textarea{width:100%;min-height:50px;resize:vertical;}
+.cumplimiento-list{display:flex;flex-direction:column;gap:6px;}
+.cumplimiento-item{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;}
+.cumplimiento-item.ok{color:var(--verde);}
+.cumplimiento-item.mal{color:var(--rojo);}
+.cumplimiento-item.pendiente{color:var(--text-muted);}
+.ritmo-tag{font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;margin-left:8px;}
+.ritmo-tag.ok{background:#0f3d33;color:var(--verde);}
+.ritmo-tag.mal{background:#3d1620;color:var(--rojo);}
+.effectiveness-badge{font-size:12px;font-weight:800;padding:5px 12px;border-radius:20px;background:#0f3d33;color:var(--verde);}
+.desvio-badge{font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;background:#3d2a0f;color:var(--naranja);margin-left:8px;}
+.obj-row{margin-bottom:10px;}
+.obj-row .obj-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.bar-track{height:8px;border-radius:6px;background:var(--card2);position:relative;overflow:hidden;margin-bottom:4px;}
+.bar-fill{height:100%;border-radius:6px;transition:width .3s;}
+.bar-fill.impuesto{background:var(--azul);}
+.bar-fill.personal{background:linear-gradient(90deg,var(--lila),var(--magenta));}
+.pending-list{margin-top:12px;}
+.pending-item{background:var(--card2);border-radius:14px;padding:12px 14px;margin-bottom:8px;}
+.pending-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
+.pending-item-addr{font-weight:700;font-size:13px;}
+.pending-item-top > div:first-child{flex:1 1 200px;min-width:0;}
+.pending-item-top > div:last-child{flex-wrap:wrap;}
+.pending-item-top .btn{white-space:nowrap;}
+.pending-item-meta{font-size:11px;color:var(--text-muted);}
+.steps-row{display:flex;gap:6px;flex-wrap:wrap;}
+.step-chip{font-size:11px;padding:5px 11px;border-radius:20px;background:var(--card);border:1px solid var(--border);cursor:pointer;color:var(--text-sec);user-select:none;}
+.step-chip.done{background:var(--teal);color:#0b2e2b;border-color:var(--teal);}
+.step-chip.readonly{cursor:default;}
+.step-progress-track{height:5px;background:var(--card);border-radius:4px;margin-top:8px;overflow:hidden;}
+.step-progress-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--azul));}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+.importar-box{background:var(--card2);border-radius:16px;padding:14px;margin-bottom:18px;}
+.importar-box textarea{width:100%;min-height:140px;resize:vertical;margin-bottom:10px;font-family:'DM Mono',monospace;font-size:12.5px;}
+.importar-nota{font-size:11.5px;color:var(--text-muted);margin:8px 0 0;line-height:1.5;}
+.import-preview-item{background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px;}
+.import-preview-item .ip-tag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;margin-right:6px;}
+.ip-nueva{background:#0f3d33;color:var(--verde);}
+.ip-actualizada{background:#0f2a3d;color:var(--azul);}
+.ip-error{background:#3d1620;color:var(--rojo);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal-overlay.hidden{display:none;}
+.modal-box{background:var(--card);border-radius:20px;padding:24px;max-width:400px;width:100%;max-height:90vh;overflow-y:auto;}
+.modal-box h3{margin:0 0 10px;font-size:17px;}
+.modal-box p{color:var(--text-sec);font-size:14px;margin:0 0 18px;line-height:1.5;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--verde);color:var(--verde);padding:12px 20px;border-radius:20px;font-weight:700;font-size:13px;z-index:200;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+.toast.error{border-color:var(--rojo);color:var(--rojo);}
+.empty-state{text-align:center;padding:32px 20px;color:var(--text-muted);font-size:14px;}
+.analysis-output{background:var(--card2);border-radius:16px;padding:18px;margin-top:16px;font-size:14px;line-height:1.7;color:var(--text);white-space:pre-wrap;}
+.analisis-wrap{display:flex;flex-direction:column;gap:12px;margin-top:16px;}
+.relato-card{
+  border-radius:18px;padding:20px 22px;
+  background:linear-gradient(135deg,#2a1f4a 0%,#1f2340 60%,#242849 100%);
+  border:1px solid #3a2e63;
+}
+.foda-title{display:flex;align-items:center;gap:9px;font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px;}
+.foda-icon{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.foda-text{font-size:14px;line-height:1.65;color:var(--text);}
+.relato-card .foda-title{color:var(--lila);}
+.relato-card .foda-icon{background:var(--lila);color:#1a1030;}
+.relato-card .foda-text{font-size:14.5px;}
+.cuello-card{
+  border-radius:18px;padding:16px 22px;
+  background:#2c2416;
+  border:1px solid #4a3a1a;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.cuello-card .foda-icon{background:var(--naranja);color:#331a00;margin-bottom:0;}
+.cuello-card-body{flex:1;min-width:200px;}
+.cuello-card-body .foda-title{margin-bottom:6px;}
+.cuello-etapa-pill{
+  display:inline-block;background:var(--naranja);color:#331a00;font-weight:800;
+  font-size:11px;padding:3px 10px;border-radius:20px;margin-left:6px;text-transform:none;letter-spacing:0;
+}
+.loading-dots{color:var(--text-sec);font-size:13px;}
+#reporteImprimible{position:fixed;top:0;left:-10000px;z-index:-1;}
+@media print{
+  body *{visibility:hidden;}
+  #reporteImprimible, #reporteImprimible *{visibility:visible;}
+  #reporteImprimible{position:absolute;top:0;left:0;width:100%;z-index:9999;}
+  .modal-overlay{display:none !important;}
+}
+.rep-page{background:#181c33;padding:28px;width:760px;font-family:'Manrope',sans-serif;}
+.rep-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+.rep-header-logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#a78bfa,#f472b6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#1a1030;flex-shrink:0;}
+.rep-header-text{margin-left:14px;}
+.rep-header-row{display:flex;align-items:center;}
+.rep-header h1{font-size:19px;margin:0;color:#f4f5fa;text-transform:uppercase;letter-spacing:.02em;}
+.rep-header p{margin:2px 0 0;font-size:12px;color:#9a9fc9;font-weight:600;}
+.rep-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px;}
+.rep-summary-box{border-radius:14px;padding:12px 10px;text-align:center;background:#242849;border:1px solid #363c58;}
+.rep-summary-box .rep-label{font-size:9.5px;text-transform:uppercase;color:#9a9fc9;font-weight:700;letter-spacing:.03em;margin-bottom:4px;}
+.rep-summary-box .rep-value{font-size:20px;font-weight:800;color:#2dd4bf;}
+.rep-agent{border-radius:16px;padding:14px 18px;margin-bottom:12px;background:#242849;border-left:5px solid #363c58;page-break-inside:avoid;}
+.rep-agent.ok{border-left-color:#34d399;}
+.rep-agent.mal{border-left-color:#f87171;}
+.rep-agent-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;}
+.rep-agent-name{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;color:#f4f5fa;}
+.rep-tag{font-size:10px;font-weight:800;padding:3px 10px;border-radius:20px;}
+.rep-tag.ok{background:#0f3d33;color:#34d399;}
+.rep-tag.mal{background:#3d1620;color:#f87171;}
+.rep-agent-bar-track{height:7px;border-radius:5px;background:#181c33;overflow:hidden;margin-bottom:8px;}
+.rep-agent-bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,#2dd4bf,#38bdf8);}
+.rep-agent-stats{font-size:11px;color:#9a9fc9;margin-bottom:10px;font-weight:600;}
+.rep-prop{background:#181c33;border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:12px;}
+.rep-prop-addr{font-weight:700;color:#f4f5fa;}
+.rep-prop-meta{color:#9a9fc9;font-size:10.5px;margin-top:1px;}
+.rep-prop-bar-track{height:5px;border-radius:4px;background:#242849;overflow:hidden;margin:6px 0 5px;}
+.rep-prop-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#2dd4bf,#a78bfa);}
+.rep-prop-next{color:#fb923c;font-weight:800;font-size:11px;display:flex;align-items:center;gap:5px;}
+.rep-empty{font-size:11.5px;color:#6b70a0;font-style:italic;}
+.rep-footer{margin-top:18px;text-align:center;font-size:11px;color:#6b70a0;}
+.field select,.field input{width:100%;}
+.filtro-check-item{
+  display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:8px 10px;font-size:12.5px;cursor:pointer;user-select:none;
+}
+.filtro-check-item input{width:auto;padding:0;margin:0;accent-color:var(--teal);cursor:pointer;}
+.nueva-badge{background:#2dd4bf;color:#181c33;font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:6px;letter-spacing:.5px;vertical-align:middle;}
+@media(max-width:480px){
+  .tabs{flex-wrap:wrap;}
+  .tab{flex:1 1 45%;text-align:center;}
+  button,.btn,select{min-height:38px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-dot">CC</div>
+      <div>
+        <h1>SOLUMITOS · COMPETENCIA DE CAPTACIONES</h1>
+        <p id="periodLabel">Cargando...</p>
+      </div>
+    </div>
+    <div class="header-icons">
+      <div class="modo-pill view" id="modoPill">👁 Solo lectura</div>
+      <button class="hicon" id="btnSoyMartina" title="Entrar como Martina">🔑</button>
+      <button class="hicon hidden-edit" id="btnReporteGrupo" title="Generar reporte para el grupo">📋</button>
+      <button class="hicon hidden-edit" id="btnDeshacer" title="Deshacer último cambio">↩</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-view="dashboard">Dashboard</button>
+    <button class="tab" data-view="agentes">Por agente</button>
+    <button class="tab hidden-edit" data-view="analisis">Análisis</button>
+    <button class="tab hidden-edit" data-view="config">Configuración</button>
+  </div>
+
+  <div id="view-dashboard" class="view active">
+    <div class="dash-hero-grid">
+      <div class="card hero-card">
+        <div class="hero-ring-col">
+          <div class="ring" id="heroRing">
+            <div class="ring-inner">
+              <div class="big" id="ringBig">0</div>
+              <div class="small" id="ringSmall">de 0</div>
+            </div>
+          </div>
+          <div class="ring-legend">
+            <span><span class="dot" style="background:var(--teal);"></span>Publicadas</span>
+            <span><span class="dot" style="background:var(--card2);border:1px solid var(--border);"></span>Restante</span>
+          </div>
+        </div>
+        <div class="hero-data-col">
+          <div class="hero-alert" id="heroAlert"></div>
+          <div class="mini-stats-grid">
+            <div class="mini-stat"><div class="label">Publicadas</div><div class="value" style="color:var(--verde);" id="statPublicadasTotal">0</div></div>
+            <div class="mini-stat"><div class="label">Pendientes</div><div class="value" style="color:var(--naranja);" id="statPendientesTotal">0</div></div>
+            <div class="mini-stat"><div class="label">Ticket promedio</div><div class="value" style="color:var(--lila);font-size:16px;" id="statTicketProm">-</div></div>
+            <div class="mini-stat">
+              <div class="label">Ritmo del equipo</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="value" style="color:var(--azul);font-size:15px;" id="statRitmo">-</div>
+                <div class="pill-badge pill-azul" id="statAvancePill">0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-hero-grid">
+      <div class="card">
+        <h2 class="section-title">Distribución de etapas (pendientes)</h2>
+        <div class="chart-wrap" style="height:170px;"><canvas id="chartEtapas" role="img" aria-label="Gráfico de dona con la distribución de captaciones pendientes por etapa"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Publicadas por agente</h2>
+      <div class="chart-wrap"><canvas id="chartPorAgente" role="img" aria-label="Gráfico de barras de captaciones publicadas por agente"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Ranking del equipo</h2>
+      <table class="ranking-compact">
+        <thead><tr><th>#</th><th>Agente</th><th>Impuesto</th><th>Propio</th><th style="text-align:right;">Total</th></tr></thead>
+        <tbody id="rankingBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Cumplimiento de objetivos semanales</h2>
+      <div class="cumplimiento-list" id="cumplimientoList"></div>
+    </div>
+  </div>
+
+  <div id="view-agentes" class="view">
+    <div class="card" style="position:relative;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2 class="section-title" style="margin:0;">Filtrar agentes</h2>
+        <button class="btn btn-secondary" id="btnToggleFiltro">Seleccionar agentes ▾</button>
+      </div>
+      <div id="filtroAgentesPanel" style="display:none;margin-top:14px;">
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="btnSeleccionarTodos" style="font-size:12px;padding:6px 12px;">Seleccionar todos</button>
+          <button class="btn btn-secondary" id="btnDeseleccionarTodos" style="font-size:12px;padding:6px 12px;">Deseleccionar todos</button>
+        </div>
+        <div id="filtroAgentesLista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;"></div>
+      </div>
+    </div>
+    <div id="agentCards"></div>
+  </div>
+
+  <div id="view-analisis" class="view">
+    <div class="card">
+      <h2 class="section-title">Evaluación y sugerencias</h2>
+      <p style="color:var(--text-sec);font-size:13px;margin:0 0 14px;">
+        Genera un análisis del ritmo del equipo, dónde se está trabando y qué conviene priorizar.
+      </p>
+      <button class="btn btn-primary" id="btnGenerarAnalisis">Generar análisis</button>
+      <div id="analisisOutput"></div>
+    </div>
+  </div>
+
+  <div id="view-config" class="view">
+    <div class="card">
+      <h2 class="section-title">Importar desde Zapia</h2>
+      <p style="color:var(--text-sec);font-size:13px;margin:0 0 10px;">
+        Pegá acá el bloque (o varios) que te manda Zapia por WhatsApp. Si la captación ya existe (mismo asesor + dirección + tipo), se actualiza sin duplicar: las etapas se suman, nunca se quitan.
+      </p>
+      <div class="importar-box">
+        <textarea id="importarTexto" placeholder="CAPTACIÓN
+Asesor: ...
+Dirección: ...
+Tipo: ...
+Zona: ...
+Precio USD: ...
+Dormitorios: ...
+Fecha de inicio: dd/mm/aaaa
+Etapas: prelisting, acm
+Fecha de publicación:
+---"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="btnProcesarImportar">Procesar</button>
+          <button class="btn btn-primary hidden" id="btnConfirmarImportar">Confirmar importación</button>
+        </div>
+        <div id="importarPreview" style="margin-top:12px;"></div>
+        <p class="importar-nota">Obligatorios: asesor, dirección, tipo, zona, precio, dormitorios y fecha de inicio (no futura). Si el tipo no coincide con la lista, se carga como "Otro" y se avisa.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Objetivos por agente</h2>
+      <div id="configObjetivos"></div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Respaldo</h2>
+      <p style="color:var(--text-sec);font-size:13px;margin:0 0 14px;">
+        Exportá los datos para tener un respaldo aparte de la hoja de cálculo.
+      </p>
+      <button class="btn btn-secondary" id="btnExportar">Exportar a CSV</button>
+      <button class="btn btn-secondary" id="btnExportarJson">Exportar JSON</button>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Reiniciar competencia</h2>
+      <p style="color:var(--text-sec);font-size:13px;margin:0 0 14px;">
+        Marca como eliminadas todas las captaciones cargadas y vuelve los objetivos personales al valor impuesto. Usalo al empezar una nueva competencia.
+      </p>
+      <button class="btn btn-danger" id="btnReiniciar">Reiniciar todo a cero</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay hidden" id="modalPin">
+  <div class="modal-box">
+    <h3>Entrar como Martina</h3>
+    <p>Ingresá el PIN para poder cargar y editar.</p>
+    <div class="field"><label>PIN</label><input type="password" id="pinInput" inputmode="numeric" maxlength="4"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnCancelarPin">Cancelar</button>
+      <button class="btn btn-primary" id="btnConfirmarPin">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modalReiniciar1">
+  <div class="modal-box">
+    <h3>¿Reiniciar la competencia?</h3>
+    <p>Esto borra todas las captaciones cargadas de todos los agentes. No se puede deshacer.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnCancelar1">Cancelar</button>
+      <button class="btn btn-danger" id="btnConfirmar1">Sí, continuar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modalReiniciar2">
+  <div class="modal-box">
+    <h3>Confirmación final</h3>
+    <p>Esta es tu última chance de cancelar. Al confirmar, se borran todos los datos de la competencia actual.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnCancelar2">Cancelar</button>
+      <button class="btn btn-danger" id="btnConfirmar2">Reiniciar definitivamente</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modalFechaPub">
+  <div class="modal-box">
+    <h3>¿En qué fecha se publicó?</h3>
+    <p id="modalFechaPubDesvio" style="display:none;color:var(--naranja);">Ojo: todavía faltan etapas previas sin marcar. Se va a registrar como un desvío del proceso normal.</p>
+    <div class="field">
+      <label>Fecha de publicación</label>
+      <input type="date" id="modalFechaPubInput">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnCancelarFechaPub">Cancelar</button>
+      <button class="btn btn-primary" id="btnConfirmarFechaPub">Confirmar publicación</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modalNuevaCaptacion">
+  <div class="modal-box" style="max-width:480px;">
+    <h3>Nueva captación</h3>
+    <div class="form-grid">
+      <div class="field"><label>Agente</label><select id="formAgente"></select></div>
+      <div class="field"><label>Dirección</label><input type="text" id="formDireccion" placeholder="Ej: San Martín 1200"></div>
+      <div class="field">
+        <label>Tipo de propiedad</label>
+        <select id="formTipo">
+          <option>Casa</option><option>Departamento</option><option>PH</option><option>Local</option>
+          <option>Galpón</option><option>Campo</option><option>Terreno</option><option>Otro</option>
+        </select>
+      </div>
+      <div class="field"><label>Zona</label><input type="text" id="formZona" placeholder="Ej: Rosario, Cañada de Gómez"></div>
+      <div class="field"><label>Precio (USD)</label><input type="number" id="formPrecio" placeholder="Ej: 85000"></div>
+      <div class="field"><label>Dormitorios</label><input type="number" id="formDormitorios" placeholder="Ej: 3"></div>
+      <div class="field"><label>Fecha de inicio</label><input type="date" id="formFechaInicio"></div>
+      <div class="field"><label>Fecha de publicación (si ya está publicada)</label><input type="date" id="formFechaPublicacion"></div>
+    </div>
+    <div class="field">
+      <label>Etapas cumplidas</label>
+      <div class="steps-row" id="formEtapasChips"></div>
+      <div class="step-progress-track"><div class="step-progress-fill" id="formEtapasProgress" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--text-muted);" id="formEtapasPct">0% completado</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnCancelarNueva">Cancelar</button>
+      <button class="btn btn-primary" id="btnGuardarCaptacion">Guardar captación</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modalEditar">
+  <div class="modal-box" style="max-width:460px;">
+    <h3>Editar captación</h3>
+    <div class="form-grid">
+      <div class="field"><label>Agente</label><select id="editAgente"></select></div>
+      <div class="field"><label>Dirección</label><input type="text" id="editDireccion"></div>
+      <div class="field"><label>Tipo</label>
+        <select id="editTipo">
+          <option>Casa</option><option>Departamento</option><option>PH</option><option>Local</option>
+          <option>Galpón</option><option>Campo</option><option>Terreno</option><option>Otro</option>
+        </select>
+      </div>
+      <div class="field"><label>Zona</label><input type="text" id="editZona"></div>
+      <div class="field"><label>Precio (USD)</label><input type="number" id="editPrecio"></div>
+      <div class="field"><label>Dormitorios</label><input type="number" id="editDormitorios"></div>
+      <div class="field"><label>Fecha de inicio</label><input type="date" id="editFechaInicio"></div>
+      <div class="field"><label>Fecha de publicación</label><input type="date" id="editFechaPublicacion"></div>
+    </div>
+    <div class="field">
+      <label>Etapas cumplidas</label>
+      <div class="steps-row" id="editEtapasChips"></div>
+    </div>
+    <div class="modal-actions" style="justify-content:space-between;">
+      <button class="btn btn-danger" id="btnEliminarCaptacion">Eliminar</button>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-secondary" id="btnCancelarEditar">Cancelar</button>
+        <button class="btn btn-primary" id="btnGuardarEditar">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modalReporte">
+  <div class="modal-box" style="max-width:640px;max-height:85vh;overflow-y:auto;">
+    <h3>Reporte para el equipo</h3>
+    <p>Elegí si querés el reporte completo del equipo o el de un agente puntual, y descargalo para compartirlo.</p>
+    <div class="field">
+      <label>Alcance del reporte</label>
+      <select id="reporteAlcanceSelect"></select>
+    </div>
+    <div id="reportePreview" style="max-height:50vh;overflow-y:auto;border-radius:12px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnCerrarReporte">Cerrar</button>
+      <button class="btn btn-secondary" id="btnDescargarImagen">Descargar imagen</button>
+      <button class="btn btn-primary" id="btnDescargarPdf">Descargar PDF</button>
+    </div>
+  </div>
+</div>
+
+<div id="reporteImprimible"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// COMPETENCIA DE CAPTACIONES — página separada de SOLUMITOS, datos en la misma Google Sheets
+// (tipos competencia_config / competencia_asesores / competencia_captaciones /
+// competencia_compromisos / competencia_analisis). Martina carga desde acá o desde su PIN;
+// el resto del equipo entra al mismo link y ve todo en modo lectura.
+// ═══════════════════════════════════════════════
+const DB_URL = '/.netlify/functions/sheets';
+async function dbGuardar(tipo, fila, _r){
+  try{
+    const r = await fetch(DB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo,accion:'guardar',fila})});
+    const d = await r.json().catch(()=>null);
+    if(r.ok && (!d || d.ok!==false)) return true;
+    throw new Error((d && d.error) || ('HTTP '+r.status));
+  }catch(e){
+    console.error('dbGuardar error:', e);
+    if(!_r) return dbGuardar(tipo, fila, true);
+    showToast('No se pudo guardar en la planilla. Probá de nuevo.', true);
+    return false;
+  }
+}
+async function dbActualizar(tipo, id, fila, _r){
+  try{
+    const r = await fetch(DB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo,accion:'actualizar',id,fila})});
+    const d = await r.json().catch(()=>null);
+    if(r.ok && (!d || d.ok!==false)) return true;
+    throw new Error((d && d.error) || ('HTTP '+r.status));
+  }catch(e){
+    console.error('dbActualizar error:', e);
+    if(!_r) return dbActualizar(tipo, id, fila, true);
+    showToast('No se pudo guardar el cambio. Probá de nuevo.', true);
+    return false;
+  }
+}
+async function dbLeer(tipo){
+  try{
+    const r = await fetch(DB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo,accion:'leer'})});
+    const d = await r.json();
+    return (d.ok && d.datos) ? d.datos : [];
+  }catch(e){ return []; }
+}
+
+function showToast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(()=>{ t.className = 'toast' + (isError ? ' error' : ''); }, 2600);
+}
+
+// ── Constantes de la competencia vigente (la segunda) ──
+const COMPETENCIA_ID = 'comp2';
+const PUBLICADAS_PREVIAS = {"Belu":53,"Ceci":17,"Campa":32,"Kito":28,"Bella":39,"Fran":36,"Nano":6,"Ferrari":11,"Kaku":17,"Luli":12,"Manu":37,"Marce":34,"Tano":17,"Sai":23,"Martu":39,"Pablete":16};
+const AGENTES = Object.keys(PUBLICADAS_PREVIAS);
+const OBJETIVO_IMPUESTO = 9;
+function objetivoImpuestoDe(agente){ return OBJETIVO_IMPUESTO; }
+const OBJETIVO_GRUPAL_FIJO = AGENTES.length * OBJETIVO_IMPUESTO;
+const FECHA_INICIO_COMP = '2026-12-01';
+const FECHA_FIN_COMP = '2027-02-28';
+const ETAPAS = [
+  {key:"prelisting", label:"Prelisting"},
+  {key:"acm", label:"ACM"},
+  {key:"documentacion", label:"Documentación"},
+  {key:"fotos", label:"Fotos"},
+  {key:"publicacion", label:"Publicación"}
+];
+const TIPOS_VALIDOS = ['Casa','Departamento','PH','Local','Galpón','Campo','Terreno','Otro'];
+const SEED_CAPTACIONES = [{"id": "seed_1", "agente": "Manu", "direccion": "Ocampo 1200", "tipo": "Casa", "zona": "Cañada de Gómez", "precio": 105000, "dormitorios": 3, "fechaInicio": "2026-11-10", "fechaPublicacion": "", "etapasCompletadas": ["prelisting"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_2", "agente": "Sai", "direccion": "Bernardo de Irigoyen 1300", "tipo": "Departamento", "zona": "Cañada de Gómez", "precio": 235000, "dormitorios": 4, "fechaInicio": "2026-11-10", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_3", "agente": "Kito", "direccion": "Ráfaga 291", "tipo": "Terreno", "zona": "Roldán", "precio": 45000, "dormitorios": 0, "fechaInicio": "2026-10-30", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "documentacion", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_4", "agente": "Kito", "direccion": "Sarmiento 1200", "tipo": "Departamento", "zona": "Centro", "precio": 45000, "dormitorios": 1, "fechaInicio": "2026-11-24", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "documentacion", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_5", "agente": "Kito", "direccion": "Biedma 800", "tipo": "PH", "zona": "Matheu", "precio": 69000, "dormitorios": 2, "fechaInicio": "2026-11-26", "fechaPublicacion": "", "etapasCompletadas": ["prelisting"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_6", "agente": "Ceci", "direccion": "Salta 2029", "tipo": "Departamento", "zona": "Centro", "precio": 50000, "dormitorios": 1, "fechaInicio": "2026-11-17", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_7", "agente": "Luli", "direccion": "Mendoza 2815", "tipo": "Departamento", "zona": "Lourdes", "precio": 95000, "dormitorios": 1, "fechaInicio": "2026-11-26", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_8", "agente": "Luli", "direccion": "Balcarce 453", "tipo": "Departamento", "zona": "Cañada de Gómez", "precio": 40000, "dormitorios": 1, "fechaInicio": "2026-11-20", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_9", "agente": "Sai", "direccion": "Alvear 414", "tipo": "Casa", "zona": "Cañada de Gómez", "precio": 52000, "dormitorios": 2, "fechaInicio": "2026-11-01", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_10", "agente": "Sai", "direccion": "Pedro Lino Funes 100", "tipo": "Casa", "zona": "Funes City, Funes", "precio": 85000, "dormitorios": 1, "fechaInicio": "2026-11-20", "fechaPublicacion": "", "etapasCompletadas": [], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_11", "agente": "Nano", "direccion": "Galindo 2239", "tipo": "Casa", "zona": "Funes (Los Troncos)", "precio": 270000, "dormitorios": 4, "fechaInicio": "2026-12-03", "fechaPublicacion": "", "etapasCompletadas": ["prelisting"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_12", "agente": "Nano", "direccion": "San Nicolás y Houssay (esquina sin numeración)", "tipo": "Terreno", "zona": "Sueños del Sur, Armstrong", "precio": 27000, "dormitorios": 0, "fechaInicio": "2026-12-03", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_13", "agente": "Nano", "direccion": "Chile 1687", "tipo": "Casa", "zona": "Armstrong Centro", "precio": 170000, "dormitorios": 2, "fechaInicio": "2026-12-03", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "documentacion", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_14", "agente": "Nano", "direccion": "Avenida del Huerto 1105, piso 7, departamento E", "tipo": "Departamento", "zona": "Centro Río", "precio": 215000, "dormitorios": 3, "fechaInicio": "2026-12-03", "fechaPublicacion": "", "etapasCompletadas": ["prelisting"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_15", "agente": "Nano", "direccion": "Güemes 1861", "tipo": "Departamento", "zona": "Centro Río", "precio": 290000, "dormitorios": 3, "fechaInicio": "2026-12-03", "fechaPublicacion": "", "etapasCompletadas": [], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_16", "agente": "Manu", "direccion": "RN9 y Alem (esquina sin numeración)", "tipo": "Local", "zona": "Cañada de Gómez", "precio": 400000, "dormitorios": 0, "fechaInicio": "2026-11-10", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "documentacion", "fotos"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_17", "agente": "Manu", "direccion": "Primera Junta 1600", "tipo": "Galpón", "zona": "Cañada de Gómez", "precio": 60000, "dormitorios": 0, "fechaInicio": "2026-10-22", "fechaPublicacion": "", "etapasCompletadas": ["prelisting"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_18", "agente": "Ceci", "direccion": "Ara San Juan 4000", "tipo": "Terreno", "zona": "Funes", "precio": 100000, "dormitorios": 0, "fechaInicio": "2026-12-01", "fechaPublicacion": "", "etapasCompletadas": [], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_19", "agente": "Ceci", "direccion": "Avenida Pellegrini 1400", "tipo": "Local", "zona": "Centro", "precio": 200000, "dormitorios": 0, "fechaInicio": "2026-12-01", "fechaPublicacion": "", "etapasCompletadas": [], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_20", "agente": "Martu", "direccion": "Primera Junta y San Martín (esquina sin numeración)", "tipo": "Local", "zona": "Cañada de Gómez", "precio": 125000, "dormitorios": 2, "fechaInicio": "2026-11-03", "fechaPublicacion": "", "etapasCompletadas": [], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_21", "agente": "Martu", "direccion": "Quintana y Brown (esquina sin numeración)", "tipo": "Casa", "zona": "Cañada de Gómez", "precio": 230000, "dormitorios": 4, "fechaInicio": "2026-11-10", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "documentacion"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_22", "agente": "Martu", "direccion": "Paraguay 1618", "tipo": "Departamento", "zona": "Centro, Rosario", "precio": 80000, "dormitorios": 1, "fechaInicio": "2026-11-05", "fechaPublicacion": "", "etapasCompletadas": ["prelisting"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_23", "agente": "Martu", "direccion": "Ruta 9 y Marconi (esquina sin numeración)", "tipo": "Terreno", "zona": "Cañada de Gómez", "precio": 165000, "dormitorios": 0, "fechaInicio": "2026-11-15", "fechaPublicacion": "", "etapasCompletadas": ["prelisting", "acm", "documentacion"], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}, {"id": "seed_24", "agente": "Martu", "direccion": "Ruta 9 y Marconi (esquina sin numeración)", "tipo": "Otro", "zona": "Cañada de Gómez", "precio": 1500000, "dormitorios": 60, "fechaInicio": "2026-11-15", "fechaPublicacion": "", "etapasCompletadas": [], "desvio": false, "descartada": false, "fechaDescarte": "", "fechaCarga": "2026-12-03"}];
+
+function fraccionTiempoTranscurrido(){
+  const inicio = new Date(FECHA_INICIO_COMP).getTime();
+  const fin = new Date(FECHA_FIN_COMP).getTime();
+  const hoy = Date.now();
+  if(hoy<=inicio) return 0;
+  if(hoy>=fin) return 1;
+  return (hoy-inicio)/(fin-inicio);
+}
+
+const FRASES_BAJO = [
+  "Vamos con este ritmo... y las tortugas nos pasan por izquierda.",
+  "El objetivo no se va a cumplir solo.",
+  "A este paso, terminamos la competencia en la próxima década.",
+  "Necesitamos más captaciones y menos excusas.",
+  "El calendario avanza más rápido que nosotros. Hay que carburar.",
+  "Estamos remando en dulce de leche.",
+  "El objetivo está esperando, pero se está cansando de esperar.",
+  "Con este ritmo, el trofeo va a juntar polvo en otra oficina.",
+  "Menos café y más llamados, que el reloj no perdona.",
+  "Si esto fuera una carrera, ya nos doblaron en la primera vuelta."
+];
+const FRASES_MEDIO = [
+  "Vamos bien, pero no aflojemos ahora.",
+  "Ritmo correcto, momento de acelerar.",
+  "Puede ser mejor. Puede ser mucho mejor.",
+  "Vamos en la mitad de la tabla, ni para festejar ni para llorar.",
+  "Zona de confort detectada. Hora de salir de ahí.",
+  "Ni fu ni fa. El equipo puede más que esto.",
+  "Vamos parejos con el calendario, pero el calendario no da premios por empatar.",
+  "Un poco más de garra y esto se define a nuestro favor."
+];
+const FRASES_ALTO = [
+  "Así se hace, equipo. A no aflojar.",
+  "Este ritmo es el que buscábamos, felicitaciones equipo.",
+  "Vamos con todo, no hay techo.",
+  "Esto sí es nivel campeonato.",
+  "El objetivo nos está mirando de reojo, con algo de miedo.",
+  "Cuando el equipo se pone las pilas, pasa esto.",
+  "A este ritmo, el trofeo ya tiene nuestro nombre grabado.",
+  "Ritmo de podio. Sigamos así y no hay quien nos pare."
+];
+let ultimaFraseMostrada = null;
+
+// ── Estado en memoria ──
+let captaciones = [];
+let objetivosPersonales = {};
+let compromisosSemanales = {};
+let chartAgenteRef = null;
+let chartEtapasRef = null;
+let historyStack = [];
+let agentesSeleccionados = new Set(AGENTES);
+let agentesExpandidos = new Set();
+let modoEdicion = false;
+
+function pushHistory(){
+  historyStack.push(JSON.stringify({captaciones, objetivosPersonales, compromisosSemanales}));
+  if(historyStack.length > 20) historyStack.shift();
+}
+
+function hoyISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function martesReferencia(){
+  const d=new Date(); d.setHours(0,0,0,0);
+  const diasDesdeMartes=(d.getDay()+5)%7;
+  d.setDate(d.getDate()-diasDesdeMartes-7);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function esNueva(c){ return !!c.fechaCarga && c.fechaCarga >= martesReferencia(); }
+function badgeNueva(c){ return esNueva(c) ? '<span class="nueva-badge">NUEVA</span>' : ''; }
+function uid(){return 'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);}
+function normTxt(t){ return (t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+
+// ── Filas para Sheets (mismo formato genérico {tipo,accion,fila/id} que el resto de SOLUMITOS) ──
+function filaCaptacion(c){
+  return [c.id, COMPETENCIA_ID, c.agente, c.direccion||'', c.tipo||'', c.zona||'', c.precio||'', c.dormitorios||'',
+    c.fechaInicio||'', c.fechaPublicacion||'', (c.etapasCompletadas||[]).join(','), !!c.desvio, !!c.descartada,
+    c.fechaDescarte||'', c.fechaCarga||'', c.origen||'manual', !!c.eliminada];
+}
+function filaAsesor(agente){
+  return [COMPETENCIA_ID+'_'+agente, COMPETENCIA_ID, agente, OBJETIVO_IMPUESTO, objetivosPersonales[agente]||OBJETIVO_IMPUESTO, PUBLICADAS_PREVIAS[agente]||0, true];
+}
+function filaCompromiso(agente, co){
+  return [co.id, COMPETENCIA_ID, agente, co.objetivo||'', co.acciones||'', co.estado||'sin_marcar', co.fecha||hoyISO()];
+}
+
+// ── IDs ya existentes en la hoja (para saber si guardar o actualizar) ──
+const idsCaptacionesEnSheet = new Set();
+const idsAsesoresEnSheet = new Set();
+const idsCompromisosEnSheet = new Set();
+
+async function guardarCaptacionRemota(c){
+  const fila = filaCaptacion(c);
+  if(idsCaptacionesEnSheet.has(c.id)) return await dbActualizar('competencia_captaciones', c.id, fila);
+  const ok = await dbGuardar('competencia_captaciones', fila);
+  if(ok) idsCaptacionesEnSheet.add(c.id);
+  return ok;
+}
+async function guardarObjetivoRemoto(agente){
+  const id = COMPETENCIA_ID+'_'+agente;
+  const fila = filaAsesor(agente);
+  if(idsAsesoresEnSheet.has(id)) return await dbActualizar('competencia_asesores', id, fila);
+  const ok = await dbGuardar('competencia_asesores', fila);
+  if(ok) idsAsesoresEnSheet.add(id);
+  return ok;
+}
+async function guardarCompromisoRemoto(agente, co){
+  const fila = filaCompromiso(agente, co);
+  if(idsCompromisosEnSheet.has(co.id)) return await dbActualizar('competencia_compromisos', co.id, fila);
+  const ok = await dbGuardar('competencia_compromisos', fila);
+  if(ok) idsCompromisosEnSheet.add(co.id);
+  return ok;
+}
+
+async function cargarDatos(){
+  const [capRows, agRows, coRows] = await Promise.all([
+    dbLeer('competencia_captaciones'), dbLeer('competencia_asesores'), dbLeer('competencia_compromisos')
+  ]);
+  captaciones = (capRows||[]).slice(1).filter(r=>r[0] && r[1]===COMPETENCIA_ID).map(r=>{
+    idsCaptacionesEnSheet.add(r[0]);
+    return {
+      id:r[0], agente:r[2], direccion:r[3]||'', tipo:r[4]||'', zona:r[5]||'',
+      precio: r[6]!==''&&r[6]!=null ? Number(r[6]) : null,
+      dormitorios: r[7]!==''&&r[7]!=null ? Number(r[7]) : null,
+      fechaInicio:r[8]||'', fechaPublicacion:r[9]||'',
+      etapasCompletadas: (r[10]||'').split(',').filter(Boolean),
+      desvio: r[11]===true||r[11]==='true', descartada: r[12]===true||r[12]==='true',
+      fechaDescarte:r[13]||'', fechaCarga:r[14]||'', origen:r[15]||'manual',
+      eliminada: r[16]===true||r[16]==='true'
+    };
+  }).filter(c=>!c.eliminada);
+
+  objetivosPersonales = {};
+  (agRows||[]).slice(1).filter(r=>r[0] && r[1]===COMPETENCIA_ID).forEach(r=>{
+    idsAsesoresEnSheet.add(r[0]);
+    objetivosPersonales[r[2]] = Number(r[4])||OBJETIVO_IMPUESTO;
+  });
+  AGENTES.forEach(a=>{ if(!(a in objetivosPersonales)) objetivosPersonales[a] = OBJETIVO_IMPUESTO; });
+
+  compromisosSemanales = {};
+  AGENTES.forEach(a=> compromisosSemanales[a] = []);
+  (coRows||[]).slice(1).filter(r=>r[0] && r[1]===COMPETENCIA_ID).forEach(r=>{
+    idsCompromisosEnSheet.add(r[0]);
+    const agente = r[2];
+    if(!compromisosSemanales[agente]) compromisosSemanales[agente] = [];
+    compromisosSemanales[agente].push({id:r[0], objetivo:r[3]||'', acciones:r[4]||'', estado:r[5]||'sin_marcar', fecha:r[6]||''});
+  });
+
+  // Semilla: si todavía no hay ninguna captación cargada en la hoja, se cargan las 24 reales de
+  // referencia una sola vez (coinciden id a id con SEED_CAPTACIONES, no se repite en cargas futuras).
+  if(captaciones.length===0 && modoEdicion){
+    for(const sc of SEED_CAPTACIONES){
+      const c = {...sc, origen:'semilla', eliminada:false};
+      const ok = await guardarCaptacionRemota(c);
+      if(ok) captaciones.push(c);
+    }
+    for(const a of AGENTES){ await guardarObjetivoRemoto(a); }
+    showToast('Competencia cargada con los datos iniciales');
+  }
+}
+
+function isPublicada(c){ return (c.etapasCompletadas||[]).includes('publicacion'); }
+function isDescartada(c){ return !!c.descartada; }
+function agentCaptaciones(agente){ return captaciones.filter(c=>c.agente===agente); }
+function agentPublicadas(agente){ return agentCaptaciones(agente).filter(isPublicada); }
+function agentDescartadas(agente){ return agentCaptaciones(agente).filter(isDescartada); }
+function agentEfectividad(agente){
+  const all = agentCaptaciones(agente);
+  if(all.length===0) return 0;
+  return Math.round((agentPublicadas(agente).length/all.length)*100);
+}
+function agentPctRechazados(agente){
+  const all = agentCaptaciones(agente);
+  if(all.length===0) return 0;
+  return Math.round((agentDescartadas(agente).length/all.length)*100);
+}
+function agentAvgDias(agente){
+  const pubs = agentPublicadas(agente).filter(c=>c.fechaInicio && c.fechaPublicacion);
+  if(pubs.length===0) return null;
+  const total = pubs.reduce((sum,c)=>{
+    const d1 = new Date(c.fechaInicio), d2 = new Date(c.fechaPublicacion);
+    return sum + Math.max(0, Math.round((d2-d1)/(1000*60*60*24)));
+  },0);
+  return Math.round(total/pubs.length);
+}
+function proximaEtapaPendiente(c){
+  for(const e of ETAPAS){
+    if(e.key==='publicacion') continue;
+    if(!(c.etapasCompletadas||[]).includes(e.key)) return e.label;
+  }
+  return 'Publicación';
+}
+
+// ── Acceso: por defecto solo lectura. "🔑 Soy Martina" + PIN habilita la carga/edición. ──
+const PIN_MARTINA = '1009';
+function aplicarModo(){
+  document.body.classList.toggle('modo-edicion', modoEdicion);
+  document.querySelectorAll('.hidden-edit').forEach(el=>el.style.display = modoEdicion ? '' : 'none');
+  const pill = document.getElementById('modoPill');
+  pill.className = 'modo-pill ' + (modoEdicion?'edit':'view');
+  pill.textContent = modoEdicion ? '✏️ Editando (Martina)' : '👁 Solo lectura';
+  document.getElementById('btnSoyMartina').style.display = modoEdicion ? 'none' : '';
+}
+document.getElementById('btnSoyMartina').addEventListener('click', ()=>{
+  document.getElementById('pinInput').value = '';
+  document.getElementById('modalPin').classList.remove('hidden');
+});
+document.getElementById('btnCancelarPin').addEventListener('click', ()=>{
+  document.getElementById('modalPin').classList.add('hidden');
+});
+document.getElementById('btnConfirmarPin').addEventListener('click', async ()=>{
+  if(document.getElementById('pinInput').value.trim() !== PIN_MARTINA){
+    showToast('PIN incorrecto', true); return;
+  }
+  modoEdicion = true;
+  try{ sessionStorage.setItem('competenciaMartina','1'); }catch(e){}
+  document.getElementById('modalPin').classList.add('hidden');
+  aplicarModo();
+  showToast('⏳ Cargando para edición...');
+  await cargarDatos();
+  render();
+});
+
+// ── Pestañas ──
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.classList.contains('hidden-edit') && !modoEdicion) return;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+  });
+});
+
+function render(){
+  [renderSubtitle, renderDashboard, renderAgentes, renderFormEtapasChips, renderConfig].forEach(f=>{
+    try{ f(); }catch(e){ console.error(f.name, e); }
+  });
+}
+
+let fraseSesionActual = null, tierFraseActual = null;
+function renderSubtitle(){
+  const totalPublicadas = captaciones.filter(isPublicada).length;
+  const avance = OBJETIVO_GRUPAL_FIJO>0 ? (totalPublicadas/OBJETIVO_GRUPAL_FIJO)*100 : 0;
+  let frases, tier;
+  if(avance < 33){ frases = FRASES_BAJO; tier = 'bajo'; }
+  else if(avance < 70){ frases = FRASES_MEDIO; tier = 'medio'; }
+  else { frases = FRASES_ALTO; tier = 'alto'; }
+  if(tier !== tierFraseActual || !fraseSesionActual){
+    let opciones = frases.filter(f=>f!==ultimaFraseMostrada);
+    if(opciones.length===0) opciones = frases;
+    fraseSesionActual = opciones[Math.floor(Math.random()*opciones.length)];
+    ultimaFraseMostrada = fraseSesionActual;
+    tierFraseActual = tier;
+  }
+  document.getElementById('periodLabel').textContent = fraseSesionActual;
+}
+
+function renderDashboard(){
+  const totalPublicadas = captaciones.filter(isPublicada).length;
+  const totalPendientes = captaciones.filter(c=>!isPublicada(c) && !isDescartada(c)).length;
+  const avance = OBJETIVO_GRUPAL_FIJO>0 ? Math.round((totalPublicadas/OBJETIVO_GRUPAL_FIJO)*100) : 0;
+
+  document.getElementById('statPublicadasTotal').textContent = totalPublicadas;
+  document.getElementById('statPendientesTotal').textContent = totalPendientes;
+  document.getElementById('statAvancePill').textContent = avance+'%';
+  document.getElementById('statRitmo').textContent = avance>=70 ? 'Excelente' : avance>=33 ? 'A buen ritmo' : 'Necesita empuje';
+  document.getElementById('ringBig').textContent = totalPublicadas;
+  document.getElementById('ringSmall').textContent = 'de '+OBJETIVO_GRUPAL_FIJO;
+
+  const publicadasConPrecio = captaciones.filter(c=>isPublicada(c) && c.precio);
+  const ticketProm = publicadasConPrecio.length>0
+    ? Math.round(publicadasConPrecio.reduce((sum,c)=>sum+Number(c.precio),0) / publicadasConPrecio.length)
+    : null;
+  document.getElementById('statTicketProm').textContent = ticketProm!==null ? ('USD '+ticketProm.toLocaleString('es-AR')) : '-';
+
+  const fraccionTiempo = fraccionTiempoTranscurrido();
+  const esperadoPct = Math.round(fraccionTiempo*100);
+  const diferencia = avance - esperadoPct;
+  const heroAlert = document.getElementById('heroAlert');
+  if(diferencia >= 5){
+    heroAlert.className = 'hero-alert ok';
+    heroAlert.innerHTML = `✅ Vamos ${diferencia} pts arriba del ritmo esperado para hoy (${esperadoPct}% del tiempo transcurrido). Así se hace.`;
+  } else if(diferencia >= -10){
+    heroAlert.className = 'hero-alert warn';
+    heroAlert.innerHTML = `⚠️ Vamos justo con el calendario (esperado ${esperadoPct}%, real ${avance}%). Hay margen pero no para relajarse.`;
+  } else {
+    heroAlert.className = 'hero-alert bad';
+    heroAlert.innerHTML = `🚨 Vamos ${Math.abs(diferencia)} pts abajo del ritmo esperado para hoy (${esperadoPct}% del tiempo ya pasó). Hay que carburar.`;
+  }
+
+  const ringDeg = Math.min(360, Math.round((avance/100)*360));
+  document.getElementById('heroRing').style.background =
+    `conic-gradient(var(--teal) 0deg ${ringDeg}deg, var(--card2) ${ringDeg}deg 360deg)`;
+
+  const sorted = [...AGENTES].sort((a,b)=>agentPublicadas(b).length - agentPublicadas(a).length);
+  const body = document.getElementById('rankingBody');
+  body.innerHTML = '';
+  sorted.forEach((agente, i)=>{
+    const pub = agentPublicadas(agente).length;
+    const objImpuesto = objetivoImpuestoDe(agente);
+    const objPersonal = objetivosPersonales[agente] || objImpuesto;
+    const pctImpuesto = Math.min(100, Math.round((pub/objImpuesto)*100));
+    const pctPersonal = Math.min(100, Math.round((pub/objPersonal)*100));
+    const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="rc-pos ${rankClass}">${i+1}</div></td>
+      <td style="font-weight:700;">${agente}</td>
+      <td><div class="mini-bar"><div class="mini-bar-fill i" style="width:${pctImpuesto}%"></div></div></td>
+      <td><div class="mini-bar"><div class="mini-bar-fill p" style="width:${pctPersonal}%"></div></div></td>
+      <td style="text-align:right;font-weight:800;color:var(--verde);">${pub}</td>
+    `;
+    body.appendChild(tr);
+  });
+
+  renderCharts(sorted);
+  renderCumplimientoList();
+}
+
+function renderCumplimientoList(){
+  const list = document.getElementById('cumplimientoList');
+  if(!list) return;
+  const cumplieron = [], noCumplieron = [], sinMarcar = [];
+  AGENTES.forEach(a=>{
+    const objetivos = compromisosSemanales[a] || [];
+    if(objetivos.length===0) return;
+    const cumplidos = objetivos.filter(o=>o.estado==='cumplio').length;
+    const fallidos = objetivos.filter(o=>o.estado==='no_cumplio').length;
+    const pendientes = objetivos.filter(o=>o.estado==='sin_marcar').length;
+    if(fallidos>0) noCumplieron.push(`${a} (${fallidos}/${objetivos.length})`);
+    else if(pendientes===0 && cumplidos>0) cumplieron.push(`${a} (${cumplidos}/${objetivos.length})`);
+    else sinMarcar.push(a);
+  });
+  let html = '';
+  if(cumplieron.length>0) html += `<div class="cumplimiento-item ok">✔ Cumplieron: ${cumplieron.join(', ')}</div>`;
+  if(noCumplieron.length>0) html += `<div class="cumplimiento-item mal">✘ No cumplieron: ${noCumplieron.join(', ')}</div>`;
+  if(sinMarcar.length>0) html += `<div class="cumplimiento-item pendiente">— Sin marcar: ${sinMarcar.join(', ')}</div>`;
+  list.innerHTML = html || '<div class="empty-state">Todavía no hay objetivos cargados.</div>';
+}
+
+function renderCharts(sortedAgentes){
+  if(typeof Chart === 'undefined') return;
+  const ctx1 = document.getElementById('chartPorAgente');
+  const dataVals = sortedAgentes.map(a=>agentPublicadas(a).length);
+  if(chartAgenteRef) chartAgenteRef.destroy();
+  chartAgenteRef = new Chart(ctx1, {
+    type:'bar',
+    data:{ labels: sortedAgentes, datasets:[{ label:'Publicadas', data: dataVals, backgroundColor:'#2dd4bf', borderRadius:6, maxBarThickness:22 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#9a9fc9', font:{size:10}, maxRotation:60, minRotation:45}, grid:{display:false}},
+        y:{beginAtZero:true, ticks:{color:'#9a9fc9', precision:0}, grid:{color:'#2c3157'}}
+      }
+    }
+  });
+
+  const etapaCounts = {};
+  ETAPAS.filter(e=>e.key!=='publicacion').forEach(e=>etapaCounts[e.label]=0);
+  captaciones.filter(c=>!isPublicada(c) && !isDescartada(c)).forEach(c=>{
+    const done = c.etapasCompletadas||[];
+    let ultima = ETAPAS.filter(e=>e.key!=='publicacion')[0];
+    ETAPAS.forEach(e=>{ if(done.includes(e.key) && e.key!=='publicacion') ultima = e; });
+    etapaCounts[ultima.label] = (etapaCounts[ultima.label]||0) + 1;
+  });
+  const ctx2 = document.getElementById('chartEtapas');
+  if(chartEtapasRef) chartEtapasRef.destroy();
+  chartEtapasRef = new Chart(ctx2, {
+    type:'doughnut',
+    data:{ labels: Object.keys(etapaCounts), datasets:[{ data: Object.values(etapaCounts), backgroundColor:['#38bdf8','#a78bfa','#f472b6','#fb923c'], borderColor:'#242849', borderWidth:2 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{color:'#9a9fc9', font:{size:10}, boxWidth:8, padding:8}}} }
+  });
+}
+
+function renderFiltroAgentesPanel(){
+  const lista = document.getElementById('filtroAgentesLista');
+  if(!lista) return;
+  lista.innerHTML = '';
+  AGENTES.forEach(a=>{
+    const label = document.createElement('label');
+    label.className = 'filtro-check-item';
+    const checked = agentesSeleccionados.has(a);
+    label.innerHTML = `<input type="checkbox" ${checked?'checked':''}> ${a}`;
+    label.querySelector('input').addEventListener('change', (e)=>{
+      if(e.target.checked) agentesSeleccionados.add(a); else agentesSeleccionados.delete(a);
+      renderAgentes();
+    });
+    lista.appendChild(label);
+  });
+}
+document.getElementById('btnToggleFiltro').addEventListener('click', ()=>{
+  const panel = document.getElementById('filtroAgentesPanel');
+  panel.style.display = panel.style.display==='none' ? 'block' : 'none';
+});
+document.getElementById('btnSeleccionarTodos').addEventListener('click', ()=>{ agentesSeleccionados = new Set(AGENTES); renderAgentes(); });
+document.getElementById('btnDeseleccionarTodos').addEventListener('click', ()=>{ agentesSeleccionados = new Set(); renderAgentes(); });
+
+function renderAgentes(){
+  if(!window._expInit){ window._expInit = true; agentesExpandidos = new Set(AGENTES.filter(a=>captaciones.some(c=>c.agente===a))); }
+  renderFiltroAgentesPanel();
+  const agentesAMostrar = AGENTES.filter(a=>agentesSeleccionados.has(a)).sort((a,b)=>{
+    const pubA = agentPublicadas(a).length, pubB = agentPublicadas(b).length;
+    if(pubB !== pubA) return pubB - pubA;
+    const efecA = agentEfectividad(a), efecB = agentEfectividad(b);
+    if(efecB !== efecA) return efecB - efecA;
+    return agentPctRechazados(a) - agentPctRechazados(b);
+  });
+
+  const container = document.getElementById('agentCards');
+  container.innerHTML = '';
+  if(agentesAMostrar.length===0){
+    container.innerHTML = '<div class="card"><div class="empty-state">No hay agentes seleccionados en el filtro.</div></div>';
+    return;
+  }
+  agentesAMostrar.forEach(agente=>{
+    const all = agentCaptaciones(agente);
+    const pub = agentPublicadas(agente).length;
+    const pendientes = all.filter(c=>!isPublicada(c) && !isDescartada(c));
+    const objImpuesto = objetivoImpuestoDe(agente);
+    const objPersonal = objetivosPersonales[agente] || objImpuesto;
+    const pctImpuesto = Math.min(100, Math.round((pub/objImpuesto)*100));
+    const pctPersonal = Math.min(100, Math.round((pub/objPersonal)*100));
+    const efectividad = agentEfectividad(agente);
+    const pctRechazados = agentPctRechazados(agente);
+    const avgDias = agentAvgDias(agente);
+    const desvios = agentPublicadas(agente).filter(c=>c.desvio).length;
+
+    const fraccionTiempo = fraccionTiempoTranscurrido();
+    const esperadoAgente = objImpuesto * fraccionTiempo;
+    const vaBien = pub >= esperadoAgente * 0.9;
+
+    const card = document.createElement('div');
+    card.className = 'agent-card ' + (vaBien ? 'ritmo-ok' : 'ritmo-mal');
+    const agenteId = agente.replace(/\s+/g,'_');
+    card.id = 'agentcard_'+agenteId;
+
+    const chipAttr = modoEdicion ? '' : ' readonly';
+    const chipOnclick = (id,key) => modoEdicion ? `onclick="toggleEtapa('${id}','${key}')"` : '';
+
+    let pendingHtml = pendientes.length===0 ? '<div class="empty-state">Sin captaciones en proceso.</div>' : pendientes.map(c=>{
+      const doneCount = ETAPAS.filter(e=>(c.etapasCompletadas||[]).includes(e.key)).length;
+      const pct = Math.round((doneCount/ETAPAS.length)*100);
+      const chips = ETAPAS.map(e=>{
+        const done = (c.etapasCompletadas||[]).includes(e.key);
+        return `<div class="step-chip${chipAttr} ${done?'done':''}" ${chipOnclick(c.id,e.key)}>${e.label}</div>`;
+      }).join('');
+      const precioStr = c.precio ? ('USD '+Number(c.precio).toLocaleString('es-AR')) : '';
+      const dormStr = c.dormitorios ? (c.dormitorios+' dorm.') : '';
+      const metaParts = [c.tipo, c.zona, dormStr, precioStr].filter(Boolean).join(' · ');
+      return `
+        <div class="pending-item">
+          <div class="pending-item-top">
+            <div>
+              <div class="pending-item-addr">${c.direccion || 'Sin dirección'}${badgeNueva(c)}</div>
+              <div class="pending-item-meta">${metaParts}</div>
+            </div>
+            ${modoEdicion ? `<div style="display:flex;align-items:center;gap:8px;">
+              <div style="font-size:12px;font-weight:800;color:var(--teal);">${pct}%</div>
+              <button class="btn btn-secondary" style="font-size:11px;padding:5px 9px;" onclick="marcarDescartada('${c.id}')">No vende / no acepta ACM</button>
+              <button class="btn btn-secondary" style="font-size:11px;padding:5px 9px;" onclick="abrirEditar('${c.id}')">Editar</button>
+            </div>` : `<div style="font-size:12px;font-weight:800;color:var(--teal);">${pct}%</div>`}
+          </div>
+          <div class="steps-row">${chips}</div>
+          <div class="step-progress-track"><div class="step-progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join('');
+
+    const publicadasAgente = agentPublicadas(agente);
+    let publishedHtml = publicadasAgente.length===0 ? '<div class="empty-state">Todavía sin publicadas.</div>' : publicadasAgente.map(c=>{
+      const precioStr = c.precio ? ('USD '+Number(c.precio).toLocaleString('es-AR')) : '';
+      const dormStr = c.dormitorios ? (c.dormitorios+' dorm.') : '';
+      const metaParts = [c.tipo, c.zona, dormStr, precioStr].filter(Boolean).join(' · ');
+      return `
+        <div class="pending-item">
+          <div class="pending-item-top">
+            <div>
+              <div class="pending-item-addr">${c.direccion || 'Sin dirección'}${badgeNueva(c)} ${c.desvio ? '<span class="desvio-badge">desvío</span>' : ''}</div>
+              <div class="pending-item-meta">${metaParts} · publicada ${c.fechaPublicacion || '-'}</div>
+            </div>
+            ${modoEdicion ? `<button class="btn btn-secondary" style="font-size:11px;padding:5px 9px;" onclick="abrirEditar('${c.id}')">Editar</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    const descartadasAgente = agentDescartadas(agente);
+    let descartadasHtml = descartadasAgente.length===0 ? '<div class="empty-state">Sin descartadas.</div>' : descartadasAgente.map(c=>{
+      const precioStr = c.precio ? ('USD '+Number(c.precio).toLocaleString('es-AR')) : '';
+      const dormStr = c.dormitorios ? (c.dormitorios+' dorm.') : '';
+      const metaParts = [c.tipo, c.zona, dormStr, precioStr].filter(Boolean).join(' · ');
+      return `
+        <div class="pending-item">
+          <div class="pending-item-top">
+            <div>
+              <div class="pending-item-addr">${c.direccion || 'Sin dirección'}${badgeNueva(c)}</div>
+              <div class="pending-item-meta">${metaParts} · no vendió / no aceptó ACM</div>
+            </div>
+            ${modoEdicion ? `<div style="display:flex;align-items:center;gap:8px;">
+              <button class="btn btn-secondary" style="font-size:11px;padding:5px 9px;" onclick="reactivarDescartada('${c.id}')">Reactivar</button>
+              <button class="btn btn-secondary" style="font-size:11px;padding:5px 9px;" onclick="abrirEditar('${c.id}')">Editar</button>
+            </div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    const detalleAbierto = agentesExpandidos.has(agente);
+    card.innerHTML = `
+      <div class="agent-summary-row" onclick="toggleDetalleAgente('${agente}')">
+        <div class="agent-summary-name">${agente}<span class="ritmo-tag ${vaBien?'ok':'mal'}">${vaBien?'En ritmo':'Atrasado'}</span></div>
+        <div class="agent-summary-bars">
+          <div class="obj-row" style="margin-bottom:0;">
+            <div class="obj-label"><span>Impuesto</span><span>${pub}/${objImpuesto}</span></div>
+            <div class="bar-track"><div class="bar-fill impuesto" style="width:${pctImpuesto}%"></div></div>
+          </div>
+          <div class="obj-row" style="margin-bottom:0;">
+            <div class="obj-label"><span>Propio</span><span>${pub}/${objPersonal}</span></div>
+            <div class="bar-track"><div class="bar-fill personal" style="width:${pctPersonal}%"></div></div>
+          </div>
+        </div>
+        <div class="agent-summary-badges">
+          <div class="desvio-badge" style="background:#1d2a44;color:var(--azul);">${PUBLICADAS_PREVIAS[agente]||0} pub. históricas</div>
+          <div class="desvio-badge" style="background:#1d2a44;color:var(--teal);">${agentCaptaciones(agente).filter(c=>!isPublicada(c)&&!isDescartada(c)).length} en proceso</div>
+          <div class="effectiveness-badge">${efectividad}% efectividad</div>
+          <div class="desvio-badge" style="background:#3d1620;color:var(--rojo);">${pctRechazados}% rechazados</div>
+          ${(()=>{const n=agentCaptaciones(agente).filter(esNueva).length; return n>0 ? `<div class="nueva-badge" style="margin-left:0;font-size:10px;padding:3px 8px;">${n} NUEVA${n>1?'S':''}</div>` : '';})()}
+          ${desvios>0 ? `<div class="desvio-badge">${desvios} desvío${desvios>1?'s':''}</div>` : ''}
+        </div>
+        <div class="expand-arrow ${detalleAbierto?'open':''}" id="arrow_${agenteId}">▾</div>
+      </div>
+      <div class="agent-detail ${detalleAbierto?'open':''}" id="detail_${agenteId}">
+        ${modoEdicion ? `<div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+          <button class="btn btn-primary" style="font-size:11px;padding:6px 12px;" onclick="event.stopPropagation();abrirNuevaCaptacion('${agente}')">+ Nueva</button>
+        </div>` : ''}
+        <div class="compromiso-box" onclick="event.stopPropagation();">
+          <h2 class="section-title" style="font-size:12px;">Objetivos próxima reunión</h2>
+          <div id="compromisosList_${agenteId}">
+            ${(compromisosSemanales[agente]||[]).map(c=> modoEdicion ? `
+              <div class="compromiso-item" data-id="${c.id}">
+                <div class="field"><label>Objetivo</label>
+                  <input type="text" class="compromisoObjetivo" value="${(c.objetivo||'').replace(/"/g,'&quot;')}" placeholder="Ej: Cerrar 2 ACM nuevos"></div>
+                <div class="field"><label>Acciones de esta semana para lograrlo</label>
+                  <textarea class="compromisoAcciones" placeholder="Ej: Llamar a 10 propietarios, visitar 3 zonas">${c.acciones||''}</textarea></div>
+                <div class="field"><label>¿Cumplió la semana pasada?</label>
+                  <select class="compromisoEstado">
+                    <option value="sin_marcar" ${c.estado==='sin_marcar'?'selected':''}>Sin marcar todavía</option>
+                    <option value="cumplio" ${c.estado==='cumplio'?'selected':''}>✔ Cumplió</option>
+                    <option value="no_cumplio" ${c.estado==='no_cumplio'?'selected':''}>✘ No cumplió</option>
+                  </select></div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-secondary compromisoGuardar" data-agente="${agente}" data-id="${c.id}" style="font-size:11px;padding:6px 12px;">Guardar</button>
+                  <button class="btn btn-danger compromisoEliminar" data-agente="${agente}" data-id="${c.id}" style="font-size:11px;padding:6px 12px;">Eliminar</button>
+                </div>
+              </div>` : `
+              <div class="compromiso-item">
+                <div style="font-weight:700;font-size:12.5px;">${(c.objetivo||'Sin objetivo cargado')}</div>
+                ${c.acciones ? `<div style="font-size:11.5px;color:var(--text-sec);margin-top:4px;">${c.acciones}</div>` : ''}
+                <div style="margin-top:6px;font-size:11px;font-weight:800;color:${c.estado==='cumplio'?'var(--verde)':c.estado==='no_cumplio'?'var(--rojo)':'var(--text-muted)'};">
+                  ${c.estado==='cumplio'?'✔ Cumplió':c.estado==='no_cumplio'?'✘ No cumplió':'— Sin marcar'}
+                </div>
+              </div>`
+            ).join('') || '<div class="rep-empty">Sin objetivos cargados todavía.</div>'}
+          </div>
+          ${modoEdicion ? `<button class="btn btn-secondary compromisoAgregar" data-agente="${agente}" style="font-size:11px;padding:6px 12px;margin-top:10px;">+ Agregar objetivo</button>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--text-sec);margin:12px 0 8px;">
+          ${avgDias!==null ? 'Tiempo promedio captación → publicación: <strong style="color:var(--text)">'+avgDias+' días</strong>' : 'Sin publicaciones aún para calcular tiempo promedio.'}
+        </div>
+        <div class="pending-list">
+          <h2 class="section-title" style="margin-top:14px;font-size:12px;">Captaciones en proceso (${pendientes.length})</h2>
+          ${pendingHtml}
+        </div>
+        <div class="pending-list">
+          <h2 class="section-title" style="margin-top:14px;font-size:12px;">Publicadas (${publicadasAgente.length})</h2>
+          ${publishedHtml}
+        </div>
+        <div class="pending-list">
+          <h2 class="section-title" style="margin-top:14px;font-size:12px;">No vendieron / no aceptaron ACM (${descartadasAgente.length})</h2>
+          ${descartadasHtml}
+        </div>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  if(modoEdicion){
+    container.querySelectorAll('.compromisoGuardar').forEach(btn=>{
+      btn.addEventListener('click', async (e)=>{
+        const agente = e.target.dataset.agente, id = e.target.dataset.id;
+        const item = e.target.closest('.compromiso-item');
+        const objetivo = item.querySelector('.compromisoObjetivo').value.trim();
+        const acciones = item.querySelector('.compromisoAcciones').value.trim();
+        const estado = item.querySelector('.compromisoEstado').value;
+        pushHistory();
+        const arr = compromisosSemanales[agente] || [];
+        const idx = arr.findIndex(c=>c.id===id);
+        const co = {id, objetivo, acciones, estado, fecha: hoyISO()};
+        if(idx>=0) arr[idx] = co;
+        compromisosSemanales[agente] = arr;
+        await guardarCompromisoRemoto(agente, co);
+        renderDashboard();
+        showToast('Objetivo guardado');
+      });
+    });
+    container.querySelectorAll('.compromisoEliminar').forEach(btn=>{
+      btn.addEventListener('click', async (e)=>{
+        const agente = e.target.dataset.agente, id = e.target.dataset.id;
+        pushHistory();
+        compromisosSemanales[agente] = (compromisosSemanales[agente]||[]).filter(c=>c.id!==id);
+        renderAgentes(); renderDashboard();
+        showToast('Objetivo eliminado (si ya estaba guardado, sigue en el historial de la hoja)');
+      });
+    });
+    container.querySelectorAll('.compromisoAgregar').forEach(btn=>{
+      btn.addEventListener('click', async (e)=>{
+        const agente = e.target.dataset.agente;
+        pushHistory();
+        if(!compromisosSemanales[agente]) compromisosSemanales[agente] = [];
+        compromisosSemanales[agente].push({id: uid(), objetivo:'', acciones:'', estado:'sin_marcar'});
+        renderAgentes();
+        showToast('Objetivo agregado — completalo y guardalo');
+      });
+    });
+  }
+}
+
+window.toggleDetalleAgente = function(agente){
+  const agenteId = agente.replace(/\s+/g,'_');
+  if(agentesExpandidos.has(agente)) agentesExpandidos.delete(agente); else agentesExpandidos.add(agente);
+  const detail = document.getElementById('detail_'+agenteId);
+  const arrow = document.getElementById('arrow_'+agenteId);
+  if(detail) detail.classList.toggle('open');
+  if(arrow) arrow.classList.toggle('open');
+};
+
+window.marcarDescartada = async function(id){
+  if(!modoEdicion) return;
+  const c = captaciones.find(x=>x.id===id); if(!c) return;
+  pushHistory();
+  c.descartada = true; c.fechaDescarte = hoyISO();
+  await guardarCaptacionRemota(c);
+  render();
+  showToast('Registrada como no vendió / no aceptó ACM');
+};
+window.reactivarDescartada = async function(id){
+  if(!modoEdicion) return;
+  const c = captaciones.find(x=>x.id===id); if(!c) return;
+  pushHistory();
+  c.descartada = false; c.fechaDescarte = '';
+  await guardarCaptacionRemota(c);
+  render();
+  showToast('Vuelta a estar en proceso');
+};
+
+let pendingPubCaptacionId = null;
+window.toggleEtapa = async function(id, etapaKey){
+  if(!modoEdicion) return;
+  const c = captaciones.find(x=>x.id===id); if(!c) return;
+  c.etapasCompletadas = c.etapasCompletadas || [];
+  const yaIncluida = c.etapasCompletadas.includes(etapaKey);
+  if(etapaKey==='publicacion' && !yaIncluida){
+    pendingPubCaptacionId = id;
+    const otrasCompletas = ETAPAS.filter(e=>e.key!=='publicacion').every(e=>c.etapasCompletadas.includes(e.key));
+    document.getElementById('modalFechaPubDesvio').style.display = otrasCompletas ? 'none' : 'block';
+    document.getElementById('modalFechaPubInput').value = hoyISO();
+    document.getElementById('modalFechaPub').classList.remove('hidden');
+    return;
+  }
+  const idx = c.etapasCompletadas.indexOf(etapaKey);
+  pushHistory();
+  if(idx>=0) c.etapasCompletadas.splice(idx,1); else c.etapasCompletadas.push(etapaKey);
+  if(etapaKey==='publicacion' && idx>=0){ c.fechaPublicacion = ''; c.desvio = false; }
+  await guardarCaptacionRemota(c);
+  render();
+};
+document.getElementById('btnCancelarFechaPub').addEventListener('click', ()=>{
+  pendingPubCaptacionId = null;
+  document.getElementById('modalFechaPub').classList.add('hidden');
+});
+document.getElementById('btnConfirmarFechaPub').addEventListener('click', async ()=>{
+  const c = captaciones.find(x=>x.id===pendingPubCaptacionId);
+  if(!c){ document.getElementById('modalFechaPub').classList.add('hidden'); return; }
+  const fecha = document.getElementById('modalFechaPubInput').value;
+  if(!fecha){ showToast('Elegí una fecha', true); return; }
+  pushHistory();
+  c.etapasCompletadas = c.etapasCompletadas || [];
+  if(!c.etapasCompletadas.includes('publicacion')) c.etapasCompletadas.push('publicacion');
+  c.fechaPublicacion = fecha;
+  const otrasCompletas = ETAPAS.filter(e=>e.key!=='publicacion').every(e=>c.etapasCompletadas.includes(e.key));
+  c.desvio = !otrasCompletas;
+  await guardarCaptacionRemota(c);
+  pendingPubCaptacionId = null;
+  document.getElementById('modalFechaPub').classList.add('hidden');
+  render();
+  showToast(c.desvio ? 'Publicada con desvío registrado' : 'Captación publicada');
+});
+
+let formEtapasSeleccionadas = [];
+window.abrirNuevaCaptacion = function(agentePreseleccionado){
+  if(!modoEdicion) return;
+  formEtapasSeleccionadas = [];
+  ['formDireccion','formZona','formPrecio','formDormitorios','formFechaInicio','formFechaPublicacion'].forEach(id=>document.getElementById(id).value='');
+  renderFormEtapasChips();
+  if(agentePreseleccionado) document.getElementById('formAgente').value = agentePreseleccionado;
+  document.getElementById('modalNuevaCaptacion').classList.remove('hidden');
+};
+document.getElementById('btnCancelarNueva').addEventListener('click', ()=>{
+  document.getElementById('modalNuevaCaptacion').classList.add('hidden');
+});
+function renderFormEtapasChips(){
+  const sel = document.getElementById('formAgente');
+  if(sel.options.length===0) AGENTES.forEach(a=>{ const opt=document.createElement('option'); opt.value=a; opt.textContent=a; sel.appendChild(opt); });
+  const chipsBox = document.getElementById('formEtapasChips');
+  chipsBox.innerHTML = '';
+  ETAPAS.forEach(e=>{
+    const chip = document.createElement('div');
+    chip.className = 'step-chip' + (formEtapasSeleccionadas.includes(e.key) ? ' done' : '');
+    chip.textContent = e.label;
+    chip.onclick = ()=>{
+      const idx = formEtapasSeleccionadas.indexOf(e.key);
+      if(idx>=0) formEtapasSeleccionadas.splice(idx,1); else formEtapasSeleccionadas.push(e.key);
+      renderFormEtapasChips();
+    };
+    chipsBox.appendChild(chip);
+  });
+  const pct = Math.round((formEtapasSeleccionadas.length/ETAPAS.length)*100);
+  document.getElementById('formEtapasProgress').style.width = pct+'%';
+  document.getElementById('formEtapasPct').textContent = pct+'% completado';
+}
+document.getElementById('btnGuardarCaptacion').addEventListener('click', async ()=>{
+  const agente = document.getElementById('formAgente').value;
+  const direccion = document.getElementById('formDireccion').value.trim();
+  const tipo = document.getElementById('formTipo').value;
+  const zona = document.getElementById('formZona').value.trim();
+  const precio = document.getElementById('formPrecio').value;
+  const dormitorios = document.getElementById('formDormitorios').value;
+  const fechaInicio = document.getElementById('formFechaInicio').value;
+  const fechaPublicacion = document.getElementById('formFechaPublicacion').value;
+  if(!direccion){ showToast('Falta la dirección', true); return; }
+  if(formEtapasSeleccionadas.includes('publicacion') && !fechaPublicacion){ showToast('Falta la fecha de publicación', true); return; }
+  const otrasCompletas = ETAPAS.filter(e=>e.key!=='publicacion').every(e=>formEtapasSeleccionadas.includes(e.key));
+  const nueva = {
+    id: uid(), agente, direccion, tipo, zona,
+    precio: precio ? Number(precio) : null, dormitorios: dormitorios ? Number(dormitorios) : null,
+    fechaInicio: fechaInicio || hoyISO(),
+    fechaPublicacion: formEtapasSeleccionadas.includes('publicacion') ? fechaPublicacion : '',
+    etapasCompletadas: [...formEtapasSeleccionadas],
+    desvio: formEtapasSeleccionadas.includes('publicacion') ? !otrasCompletas : false,
+    fechaCarga: hoyISO(), origen:'manual', eliminada:false
+  };
+  pushHistory();
+  const ok = await guardarCaptacionRemota(nueva);
+  if(!ok) return;
+  captaciones.push(nueva);
+  document.getElementById('modalNuevaCaptacion').classList.add('hidden');
+  render();
+  showToast('Captación guardada');
+});
+
+let editEtapasSeleccionadas = [], editandoId = null;
+function renderEditEtapasChips(){
+  const box = document.getElementById('editEtapasChips');
+  box.innerHTML = '';
+  ETAPAS.forEach(e=>{
+    const chip = document.createElement('div');
+    chip.className = 'step-chip' + (editEtapasSeleccionadas.includes(e.key) ? ' done' : '');
+    chip.textContent = e.label;
+    chip.onclick = ()=>{
+      const idx = editEtapasSeleccionadas.indexOf(e.key);
+      if(idx>=0) editEtapasSeleccionadas.splice(idx,1); else editEtapasSeleccionadas.push(e.key);
+      renderEditEtapasChips();
+    };
+    box.appendChild(chip);
+  });
+}
+window.abrirEditar = function(id){
+  if(!modoEdicion) return;
+  const c = captaciones.find(x=>x.id===id); if(!c) return;
+  editandoId = id;
+  const sel = document.getElementById('editAgente');
+  if(sel.options.length===0) AGENTES.forEach(a=>{ const opt=document.createElement('option'); opt.value=a; opt.textContent=a; sel.appendChild(opt); });
+  document.getElementById('editAgente').value = c.agente;
+  document.getElementById('editDireccion').value = c.direccion || '';
+  document.getElementById('editTipo').value = c.tipo || 'Casa';
+  document.getElementById('editZona').value = c.zona || '';
+  document.getElementById('editPrecio').value = c.precio || '';
+  document.getElementById('editDormitorios').value = c.dormitorios || '';
+  document.getElementById('editFechaInicio').value = c.fechaInicio || '';
+  document.getElementById('editFechaPublicacion').value = c.fechaPublicacion || '';
+  editEtapasSeleccionadas = [...(c.etapasCompletadas||[])];
+  renderEditEtapasChips();
+  document.getElementById('modalEditar').classList.remove('hidden');
+};
+document.getElementById('btnCancelarEditar').addEventListener('click', ()=>{
+  editandoId = null;
+  document.getElementById('modalEditar').classList.add('hidden');
+});
+document.getElementById('btnGuardarEditar').addEventListener('click', async ()=>{
+  const c = captaciones.find(x=>x.id===editandoId);
+  if(!c){ document.getElementById('modalEditar').classList.add('hidden'); return; }
+  const direccion = document.getElementById('editDireccion').value.trim();
+  if(!direccion){ showToast('Falta la dirección', true); return; }
+  const incluyePublicacion = editEtapasSeleccionadas.includes('publicacion');
+  const fechaPub = document.getElementById('editFechaPublicacion').value;
+  if(incluyePublicacion && !fechaPub){ showToast('Falta la fecha de publicación', true); return; }
+  pushHistory();
+  c.agente = document.getElementById('editAgente').value;
+  c.direccion = direccion;
+  c.tipo = document.getElementById('editTipo').value;
+  c.zona = document.getElementById('editZona').value.trim();
+  const precio = document.getElementById('editPrecio').value, dormitorios = document.getElementById('editDormitorios').value;
+  c.precio = precio ? Number(precio) : null;
+  c.dormitorios = dormitorios ? Number(dormitorios) : null;
+  c.fechaInicio = document.getElementById('editFechaInicio').value || c.fechaInicio;
+  c.fechaPublicacion = incluyePublicacion ? fechaPub : '';
+  c.etapasCompletadas = [...editEtapasSeleccionadas];
+  const otrasCompletas = ETAPAS.filter(e=>e.key!=='publicacion').every(e=>editEtapasSeleccionadas.includes(e.key));
+  c.desvio = incluyePublicacion ? !otrasCompletas : false;
+  await guardarCaptacionRemota(c);
+  editandoId = null;
+  document.getElementById('modalEditar').classList.add('hidden');
+  render();
+  showToast('Captación actualizada');
+});
+document.getElementById('btnEliminarCaptacion').addEventListener('click', async ()=>{
+  if(!editandoId) return;
+  const c = captaciones.find(x=>x.id===editandoId);
+  if(!c){ document.getElementById('modalEditar').classList.add('hidden'); return; }
+  pushHistory();
+  c.eliminada = true;
+  await guardarCaptacionRemota(c);
+  captaciones = captaciones.filter(x=>x.id!==editandoId);
+  editandoId = null;
+  document.getElementById('modalEditar').classList.add('hidden');
+  render();
+  showToast('Captación eliminada');
+});
+
+// ── Importar bloques de Zapia ──
+function tipoCanonico(raw){
+  const n = normTxt(raw);
+  const match = TIPOS_VALIDOS.find(t=>normTxt(t)===n);
+  return match || null;
+}
+function ddmmToIso(s){
+  const m = (s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(!m) return '';
+  return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+}
+function parseBloquesImportar(texto){
+  const bloques = texto.split(/\n(?=CAPTACI[OÓ]N\b)/i).map(b=>b.trim()).filter(Boolean);
+  return bloques.map(b=>{
+    const get = (label) => { const m = b.match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*:\\s*(.*)','i')); return m ? m[1].trim() : ''; };
+    return {
+      agente: get('Asesor'), direccion: get('Dirección')||get('Direccion'), tipoRaw: get('Tipo'),
+      zona: get('Zona'), precioStr: get('Precio USD')||get('Precio'), dormStr: get('Dormitorios'),
+      fechaInicioStr: get('Fecha de inicio'), etapasStr: get('Etapas'),
+      fechaPubStr: get('Fecha de publicación')||get('Fecha de publicacion')
+    };
+  });
+}
+let importarPendientes = [];
+document.getElementById('btnProcesarImportar').addEventListener('click', ()=>{
+  const texto = document.getElementById('importarTexto').value;
+  if(!texto.trim()){ showToast('Pegá primero el bloque', true); return; }
+  const bloques = parseBloquesImportar(texto);
+  const hoy = hoyISO();
+  importarPendientes = bloques.map(b=>{
+    const errores = [];
+    if(!b.agente || !AGENTES.includes(b.agente)) errores.push('asesor no reconocido ("'+b.agente+'")');
+    if(!b.direccion) errores.push('falta dirección');
+    const precio = parseFloat((b.precioStr||'').replace(/[^\d.]/g,''));
+    if(!b.precioStr || isNaN(precio)) errores.push('falta precio');
+    const dorm = parseInt((b.dormStr||'').replace(/[^\d]/g,''));
+    if(b.dormStr==='' || isNaN(dorm)) errores.push('falta dormitorios');
+    const fechaInicio = ddmmToIso(b.fechaInicioStr);
+    if(!fechaInicio) errores.push('falta/mal formato fecha de inicio');
+    else if(fechaInicio > hoy) errores.push('fecha de inicio futura');
+    let tipo = tipoCanonico(b.tipoRaw);
+    let avisoTipo = '';
+    if(!tipo){ tipo = 'Otro'; avisoTipo = b.tipoRaw ? ' (tipo "'+b.tipoRaw+'" no reconocido, se cargó como Otro)' : ''; }
+    const etapas = (b.etapasStr||'').split(',').map(e=>normTxt(e)).filter(Boolean)
+      .map(e=>ETAPAS.find(et=>normTxt(et.label)===e || et.key===e)).filter(Boolean).map(e=>e.key);
+    const fechaPub = ddmmToIso(b.fechaPubStr);
+    if(fechaPub && !etapas.includes('publicacion')) etapas.push('publicacion');
+
+    const key = normTxt(b.agente)+'|'+normTxt(b.direccion)+'|'+normTxt(tipo);
+    const existente = captaciones.find(c=>normTxt(c.agente)+'|'+normTxt(c.direccion)+'|'+normTxt(c.tipo)===key);
+
+    return {...b, precio, dorm, tipo, avisoTipo, fechaInicio, fechaPub, etapas, errores, existenteId: existente?existente.id:null};
+  });
+
+  const prev = document.getElementById('importarPreview');
+  prev.innerHTML = importarPendientes.map(p=>{
+    const tag = p.errores.length ? `<span class="ip-tag ip-error">Error</span>` : p.existenteId ? `<span class="ip-tag ip-actualizada">Actualiza</span>` : `<span class="ip-tag ip-nueva">Nueva</span>`;
+    return `<div class="import-preview-item">${tag}<b>${p.agente||'?'}</b> — ${p.direccion||'(sin dirección)'} ${p.tipo?('· '+p.tipo):''}${p.avisoTipo}
+      ${p.errores.length ? '<div style="color:var(--rojo);margin-top:4px;">'+p.errores.join(', ')+'</div>' : ''}</div>`;
+  }).join('') || '<div class="empty-state">No se encontró ningún bloque CAPTACIÓN en el texto.</div>';
+  document.getElementById('btnConfirmarImportar').classList.toggle('hidden', !importarPendientes.some(p=>p.errores.length===0));
+});
+document.getElementById('btnConfirmarImportar').addEventListener('click', async ()=>{
+  const validos = importarPendientes.filter(p=>p.errores.length===0);
+  if(validos.length===0) return;
+  pushHistory();
+  let n = 0;
+  for(const p of validos){
+    let c;
+    if(p.existenteId){
+      c = captaciones.find(x=>x.id===p.existenteId);
+      ['zona'].forEach(f=>{ if(p[f]) c[f]=p[f]; });
+      if(p.precio) c.precio = p.precio;
+      if(!isNaN(p.dorm)) c.dormitorios = p.dorm;
+      c.etapasCompletadas = Array.from(new Set([...(c.etapasCompletadas||[]), ...p.etapas]));
+      if(p.fechaPub && !c.fechaPublicacion) c.fechaPublicacion = p.fechaPub;
+      if(c.etapasCompletadas.includes('publicacion')){
+        c.desvio = ETAPAS.filter(e=>e.key!=='publicacion').some(e=>!c.etapasCompletadas.includes(e.key));
+      }
+    } else {
+      c = { id: uid(), agente: p.agente, direccion: p.direccion, tipo: p.tipo, zona: p.zona||'',
+        precio: p.precio||null, dormitorios: isNaN(p.dorm)?null:p.dorm, fechaInicio: p.fechaInicio,
+        fechaPublicacion: p.fechaPub||'', etapasCompletadas: p.etapas,
+        desvio: p.etapas.includes('publicacion') ? ETAPAS.filter(e=>e.key!=='publicacion').some(e=>!p.etapas.includes(e.key)) : false,
+        descartada:false, fechaDescarte:'', fechaCarga: hoyISO(), origen:'chat', eliminada:false };
+      captaciones.push(c);
+    }
+    const ok = await guardarCaptacionRemota(c);
+    if(ok) n++;
+  }
+  document.getElementById('importarTexto').value = '';
+  document.getElementById('importarPreview').innerHTML = '';
+  document.getElementById('btnConfirmarImportar').classList.add('hidden');
+  importarPendientes = [];
+  render();
+  showToast(n+' captación(es) importada(s)');
+});
+
+// ── Configuración ──
+function renderConfig(){
+  const container = document.getElementById('configObjetivos');
+  if(!container) return;
+  container.innerHTML = '';
+  AGENTES.forEach(agente=>{
+    const objImpuesto = objetivoImpuestoDe(agente);
+    const row = document.createElement('div');
+    row.className = 'field';
+    row.style.cssText = 'display:flex;align-items:center;gap:12px;';
+    row.innerHTML = `
+      <label style="min-width:110px;margin:0;">${agente}</label>
+      <input type="number" min="${objImpuesto}" value="${objetivosPersonales[agente]||objImpuesto}" style="width:100px;" data-agente="${agente}" data-impuesto="${objImpuesto}" class="objInput" ${modoEdicion?'':'disabled'}>
+      <span style="font-size:12px;color:var(--text-muted);">objetivo impuesto: ${objImpuesto}</span>`;
+    container.appendChild(row);
+  });
+  container.querySelectorAll('.objInput').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      const agente = e.target.dataset.agente;
+      const objImpuesto = Number(e.target.dataset.impuesto) || OBJETIVO_IMPUESTO;
+      let val = parseInt(e.target.value)||objImpuesto;
+      if(val < objImpuesto) val = objImpuesto;
+      pushHistory();
+      objetivosPersonales[agente] = val;
+      await guardarObjetivoRemoto(agente);
+      renderDashboard(); renderAgentes();
+      showToast('Objetivo actualizado');
+    });
+  });
+}
+
+document.getElementById('btnExportarJson').addEventListener('click', ()=>{
+  const data = JSON.stringify({generado: hoyISO(), captaciones, objetivosPersonales, compromisosSemanales});
+  const blob = new Blob([data], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'competencia_'+hoyISO()+'.json'; a.click();
+  URL.revokeObjectURL(a.href); showToast('JSON descargado');
+});
+document.getElementById('btnExportar').addEventListener('click', ()=>{
+  let csv = 'agente,direccion,tipo,zona,precio,dormitorios,fecha_inicio,fecha_publicacion,etapas_completadas,descartada,fecha_descarte\n';
+  captaciones.forEach(c=>{
+    csv += [c.agente,c.direccion,c.tipo,c.zona,c.precio||'',c.dormitorios||'',c.fechaInicio||'',c.fechaPublicacion||'',(c.etapasCompletadas||[]).join('|'),c.descartada?'si':'no',c.fechaDescarte||'']
+      .map(v=>`"${(v||'').toString().replace(/"/g,'""')}"`).join(',') + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'competencia_captaciones_export.csv'; a.click();
+  URL.revokeObjectURL(url); showToast('CSV descargado');
+});
+document.getElementById('btnReiniciar').addEventListener('click', ()=>{ document.getElementById('modalReiniciar1').classList.remove('hidden'); });
+document.getElementById('btnCancelar1').addEventListener('click', ()=>{ document.getElementById('modalReiniciar1').classList.add('hidden'); });
+document.getElementById('btnConfirmar1').addEventListener('click', ()=>{
+  document.getElementById('modalReiniciar1').classList.add('hidden');
+  document.getElementById('modalReiniciar2').classList.remove('hidden');
+});
+document.getElementById('btnCancelar2').addEventListener('click', ()=>{ document.getElementById('modalReiniciar2').classList.add('hidden'); });
+document.getElementById('btnConfirmar2').addEventListener('click', async ()=>{
+  pushHistory();
+  for(const c of captaciones){ c.eliminada = true; await guardarCaptacionRemota(c); }
+  captaciones = [];
+  for(const a of AGENTES){ objetivosPersonales[a] = OBJETIVO_IMPUESTO; await guardarObjetivoRemoto(a); }
+  document.getElementById('modalReiniciar2').classList.add('hidden');
+  render();
+  showToast('Competencia reiniciada');
+});
+
+// ── Deshacer: restaura el estado anterior y vuelve a guardar lo que cambió ──
+document.getElementById('btnDeshacer').addEventListener('click', async ()=>{
+  if(!modoEdicion) return;
+  if(historyStack.length===0){ showToast('No hay nada para deshacer', true); return; }
+  const antes = {captaciones: captaciones.slice()};
+  const prev = JSON.parse(historyStack.pop());
+  const idsRestaurados = new Set(prev.captaciones.map(c=>c.id));
+  const aEliminar = antes.captaciones.filter(c=>!idsRestaurados.has(c.id));
+  captaciones = prev.captaciones;
+  objetivosPersonales = prev.objetivosPersonales;
+  compromisosSemanales = prev.compromisosSemanales;
+  showToast('⏳ Deshaciendo...');
+  for(const c of aEliminar){ await guardarCaptacionRemota({...c, eliminada:true}); }
+  for(const c of captaciones){ await guardarCaptacionRemota(c); }
+  for(const a of AGENTES){ await guardarObjetivoRemoto(a); }
+  for(const a of AGENTES){ for(const co of (compromisosSemanales[a]||[])){ await guardarCompromisoRemoto(a, co); } }
+  render();
+  showToast('Cambio deshecho');
+});
+
+// ── Análisis con IA (mismo proxy serverless que el resto de SOLUMITOS) ──
+document.getElementById('btnGenerarAnalisis').addEventListener('click', async ()=>{
+  const out = document.getElementById('analisisOutput');
+  out.innerHTML = '<div class="loading-dots">Generando análisis...</div>';
+  const resumen = AGENTES.map(a=>{
+    const all = agentCaptaciones(a);
+    const pub = agentPublicadas(a).length, desc = agentDescartadas(a).length;
+    const efec = agentEfectividad(a), pctRech = agentPctRechazados(a), avg = agentAvgDias(a);
+    const objImp = objetivoImpuestoDe(a), obj = objetivosPersonales[a]||objImp;
+    const desv = agentPublicadas(a).filter(c=>c.desvio).length;
+    return `${a}: ${pub} publicadas / objetivo impuesto ${objImp} / objetivo propio ${obj} / ${all.length} iniciadas / ${desc} no vendieron o no aceptaron ACM / efectividad ${efec}% / ${pctRech}% rechazados / tiempo promedio ${avg!==null?avg+' días':'sin datos'} / ${desv} publicadas con desvío`;
+  }).join('\n');
+
+  const etapaCounts = {};
+  ETAPAS.filter(e=>e.key!=='publicacion').forEach(e=>etapaCounts[e.label]=0);
+  captaciones.filter(c=>!isPublicada(c) && !isDescartada(c)).forEach(c=>{
+    const done = c.etapasCompletadas||[];
+    let ultima = ETAPAS.filter(e=>e.key!=='publicacion')[0];
+    ETAPAS.forEach(e=>{ if(done.includes(e.key) && e.key!=='publicacion') ultima = e; });
+    etapaCounts[ultima.label] = (etapaCounts[ultima.label]||0) + 1;
+  });
+  const etapasResumen = Object.entries(etapaCounts).map(([k,v])=>`${k}: ${v} trabadas ahí`).join(' / ');
+
+  const diasDesde = (fecha)=> fecha ? Math.floor((Date.now()-new Date(fecha).getTime())/86400000) : null;
+  const nuevas7dias = captaciones.filter(c=>{ const d=diasDesde(c.fechaInicio); return d!==null && d<=7; }).length;
+  const publicadas7dias = captaciones.filter(c=>{ const d=diasDesde(c.fechaPublicacion); return isPublicada(c) && d!==null && d<=7; }).length;
+  const estancadas10dias = captaciones.filter(c=>{
+    if(isPublicada(c) || isDescartada(c)) return false;
+    const d = diasDesde(c.fechaInicio);
+    return d!==null && d>=10 && (c.etapasCompletadas||[]).length<=1;
+  }).length;
+
+  let snapshotPrev = null;
+  try{ const rows = await dbLeer('competencia_analisis'); const r = (rows||[]).slice(1).find(x=>x[0]===COMPETENCIA_ID+'_snapshot'); if(r) snapshotPrev = {fecha:r[2], total:Number(r[3]), publicadas:Number(r[4])}; }catch(e){}
+  const totalActual = captaciones.length, publicadasActual = captaciones.filter(isPublicada).length;
+  let comparacionSemana;
+  if(snapshotPrev){
+    const diasDesdeSnapshot = diasDesde(snapshotPrev.fecha);
+    const deltaTotal = totalActual - snapshotPrev.total, deltaPub = publicadasActual - snapshotPrev.publicadas;
+    comparacionSemana = (deltaTotal<=0 && deltaPub<=0)
+      ? `Van ${diasDesdeSnapshot} días desde el último análisis y NO se sumó ni una captación nueva ni una publicación nueva. Está todo exactamente igual que la vez pasada, como si el tiempo no pasara.`
+      : `Desde el último análisis (hace ${diasDesdeSnapshot} días): se sumaron ${deltaTotal} captaciones nuevas iniciadas y ${deltaPub} publicaciones nuevas.`;
+  } else {
+    comparacionSemana = 'Es el primer análisis que se genera, todavía no hay punto de comparación con una vez anterior.';
+  }
+
+  try{
+    const prompt = `Sos el DT del equipo de ventas inmobiliario: una mezcla de analista de datos filoso y comentarista sarcástico sin filtro, estilo argentino, pero SIN caer en muletillas obvias como "che" o "boludo" — tu humor viene del bardo inteligente, la ironía y el sarcasmo bien afilado, no de la jerga fácil. Usá al menos UN refrán o dicho popular argentino/rioplatense (adaptado con ironía a la situación del equipo, no citado literal y forzado). No tenés problema en cagar a pedos al equipo cuando los números lo piden, pero también sabés elogiar de verdad y motivar cuando corresponde. Tenés la mirada de inteligencia comercial de referentes argentinos de ventas y productividad como Pablo Vitti, Julio Valente, Ariel Champañer y Santiago Magnin: directo, orientado a datos, con tips accionables (no motivación vacía).
+
+Datos del equipo:
+${resumen}
+
+Captaciones pendientes trabadas por etapa:
+${etapasResumen}
+
+Movimiento reciente: ${nuevas7dias} captaciones nuevas iniciadas en los últimos 7 días. ${publicadas7dias} publicadas en los últimos 7 días. ${estancadas10dias} captaciones llevan 10 días o más SIN avanzar de etapa (esto es gravísimo, un montón de tiempo muerto).
+
+Comparación con el análisis anterior: ${comparacionSemana}
+
+CRITERIOS IMPORTANTES para el diagnóstico:
+- El foco principal tiene que ser el MOVIMIENTO: si hubo captaciones nuevas y si las pendientes avanzaron de etapa, o si está todo estancado igual que la vez anterior. La estaticidad (nada se mueve) es lo peor que le puede pasar al equipo, mucho peor que tener rechazos.
+- Los rechazos (clientes que no venden o no aceptan ACM) NO son necesariamente algo malo, son parte normal del negocio, no los uses como el eje del bardo.
+- Si hay captaciones con 10+ días sin ningún avance de etapa, remarcá que eso es muchísimo tiempo muerto y es un problema serio.
+- Si las publicadas de los últimos 7 días son pocas o cero, hacé un chiste sarcástico de que a este ritmo van a perder la competencia, de forma cómica y exagerada (no como amenaza real).
+- Si las publicadas están bien, felicitá de verdad, con sinceridad.
+
+Generá DOS cosas, SIN mencionar nombres propios ni hacer chistes personales sobre ningún agente individual (el bardo es sobre el equipo en conjunto, nunca sobre una persona puntual):
+
+1) "diagnostico": un diagnóstico BIEN picante y sarcástico centrado en el movimiento (o la falta de movimiento) del equipo, usando un refrán argentino con ironía, con desarrollo real: mínimo 3 o 4 oraciones con ritmo, no una frase suelta. Cerrá con una cuota de motivación genuina conectada a los números. Evitá clichés como "che" o "boludo". Máximo 700 caracteres.
+
+2) "cuello_etapa": el nombre EXACTO de la etapa donde más se traba el equipo según los datos de arriba (una de: Prelisting, ACM, Documentación, Fotos). Si no hay datos suficientes, poné "Prelisting".
+
+3) "cuello_tip": un tip filoso, concreto y accionable para destrabar justo ESA etapa, con lógica de inteligencia comercial (no genérico). Máximo 200 caracteres.
+
+Devolvé SOLO un JSON válido, sin markdown ni texto adicional, con esta forma exacta:
+{"diagnostico":"texto","cuello_etapa":"texto","cuello_tip":"texto"}
+
+Todo en español rioplatense.`;
+
+    const resp = await fetch('/.netlify/functions/claude', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-6', max_tokens:800, messages:[{role:'user', content:prompt}]})
+    });
+    const data = await resp.json();
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    const esc = (s)=> (s||'').toString().replace(/</g,'&lt;');
+    out.innerHTML = `
+      <div class="analisis-wrap">
+        <div class="relato-card">
+          <div class="foda-title"><span class="foda-icon">🔍</span>Diagnóstico</div>
+          <div class="foda-text">${esc(parsed.diagnostico).slice(0,700)}</div>
+        </div>
+        <div class="cuello-card">
+          <span class="foda-icon">🚦</span>
+          <div class="cuello-card-body">
+            <div class="foda-title" style="color:var(--naranja);margin-bottom:6px;">Cuello de botella<span class="cuello-etapa-pill">${esc(parsed.cuello_etapa)}</span></div>
+            <div class="foda-text">${esc(parsed.cuello_tip).slice(0,200)}</div>
+          </div>
+        </div>
+      </div>`;
+    const idSnap = COMPETENCIA_ID+'_snapshot';
+    const filaSnap = [idSnap, COMPETENCIA_ID, hoyISO(), totalActual, publicadasActual, JSON.stringify(parsed)];
+    if(snapshotPrev) await dbActualizar('competencia_analisis', idSnap, filaSnap);
+    else await dbGuardar('competencia_analisis', filaSnap);
+  }catch(e){
+    out.innerHTML = `<div class="analysis-output" style="border-left:3px solid var(--rojo);">No se pudo generar el análisis (${e.message}).</div>`;
+  }
+});
+
+// ── Reporte para WhatsApp (PDF / PNG) ──
+function generarReporteHtml(agenteFiltro){
+  const hoy = new Date().toLocaleDateString('es-AR');
+  const esIndividual = agenteFiltro && agenteFiltro !== 'TODOS';
+  const agentesBase = esIndividual ? [agenteFiltro] : AGENTES;
+  const totalPublicadas = agentesBase.reduce((s,a)=>s+agentPublicadas(a).length,0);
+  const objetivoGrupal = esIndividual ? objetivoImpuestoDe(agenteFiltro) : OBJETIVO_GRUPAL_FIJO;
+  const avanceGrupal = objetivoGrupal>0 ? Math.round((totalPublicadas/objetivoGrupal)*100) : 0;
+  const totalPendientes = agentesBase.reduce((s,a)=>s+agentCaptaciones(a).filter(c=>!isPublicada(c) && !isDescartada(c)).length,0);
+  const ordenados = [...agentesBase].sort((a,b)=>agentPublicadas(b).length - agentPublicadas(a).length);
+  const fraccionTiempo = fraccionTiempoTranscurrido();
+
+  let agentesHtml = '';
+  ordenados.forEach(agente=>{
+    const pub = agentPublicadas(agente).length;
+    const objImpuesto = objetivoImpuestoDe(agente);
+    const objPersonal = objetivosPersonales[agente] || objImpuesto;
+    const efec = agentEfectividad(agente);
+    const pendientes = agentCaptaciones(agente).filter(c=>!isPublicada(c) && !isDescartada(c));
+    const esperado = objImpuesto * fraccionTiempo;
+    const vaBien = pub >= esperado * 0.9;
+    const pctObjetivo = Math.min(100, Math.round((pub/objImpuesto)*100));
+    let propsHtml = pendientes.length===0 ? '<div class="rep-empty">Sin captaciones en proceso.</div>' : pendientes.map(c=>{
+      const doneCount = ETAPAS.filter(e=>(c.etapasCompletadas||[]).includes(e.key)).length;
+      const pct = Math.round((doneCount/ETAPAS.length)*100);
+      const metaParts = [c.tipo, c.zona].filter(Boolean).join(' · ');
+      return `<div class="rep-prop">
+        <div class="rep-prop-addr">${c.direccion || 'Sin dirección'}</div>
+        <div class="rep-prop-meta">${metaParts}</div>
+        <div class="rep-prop-bar-track"><div class="rep-prop-bar-fill" style="width:${pct}%"></div></div>
+        <div class="rep-prop-next">➜ Avanzar: ${proximaEtapaPendiente(c)}</div>
+      </div>`;
+    }).join('');
+    agentesHtml += `<div class="rep-agent ${vaBien?'ok':'mal'}">
+      <div class="rep-agent-head">
+        <div class="rep-agent-name">${agente}<span class="rep-tag ${vaBien?'ok':'mal'}">${vaBien?'✔ En ritmo':'⚠ Atrasado'}</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f4f5fa;">${pub}/${objPersonal} publicadas</div>
+      </div>
+      <div class="rep-agent-bar-track"><div class="rep-agent-bar-fill" style="width:${pctObjetivo}%"></div></div>
+      <div class="rep-agent-stats">Objetivo impuesto: ${objImpuesto} · Efectividad: ${efec}% · En proceso: ${pendientes.length}</div>
+      ${propsHtml}
+    </div>`;
+  });
+
+  return `<div class="rep-page">
+    <div class="rep-header"><div class="rep-header-row">
+      <div class="rep-header-logo">CC</div>
+      <div class="rep-header-text"><h1>Competencia de Captaciones</h1><p>${esIndividual ? 'Reporte de '+agenteFiltro : 'Reporte del equipo'} — ${hoy}</p></div>
+    </div></div>
+    <div class="rep-summary">
+      <div class="rep-summary-box"><div class="rep-label">Publicadas</div><div class="rep-value">${totalPublicadas}</div></div>
+      <div class="rep-summary-box"><div class="rep-label">${esIndividual?'Objetivo':'Objetivo grupal'}</div><div class="rep-value">${objetivoGrupal}</div></div>
+      <div class="rep-summary-box"><div class="rep-label">Avance</div><div class="rep-value">${avanceGrupal}%</div></div>
+      <div class="rep-summary-box"><div class="rep-label">En proceso</div><div class="rep-value">${totalPendientes}</div></div>
+    </div>
+    ${agentesHtml}
+    <div class="rep-footer">SOLUM Negocios Inmobiliarios · A seguir carburando 🚀</div>
+  </div>`;
+}
+function actualizarPreviewReporte(){
+  const alcance = document.getElementById('reporteAlcanceSelect').value;
+  const html = generarReporteHtml(alcance);
+  document.getElementById('reportePreview').innerHTML = html;
+  document.getElementById('reporteImprimible').innerHTML = html;
+}
+document.getElementById('btnReporteGrupo').addEventListener('click', ()=>{
+  if(!modoEdicion) return;
+  const sel = document.getElementById('reporteAlcanceSelect');
+  if(sel.options.length===0){
+    const optTodos = document.createElement('option'); optTodos.value='TODOS'; optTodos.textContent='Todo el equipo'; sel.appendChild(optTodos);
+    AGENTES.forEach(a=>{ const opt=document.createElement('option'); opt.value=a; opt.textContent=a; sel.appendChild(opt); });
+  }
+  sel.value = 'TODOS';
+  actualizarPreviewReporte();
+  document.getElementById('modalReporte').classList.remove('hidden');
+});
+document.getElementById('reporteAlcanceSelect').addEventListener('change', actualizarPreviewReporte);
+document.getElementById('btnCerrarReporte').addEventListener('click', ()=>{ document.getElementById('modalReporte').classList.add('hidden'); });
+async function capturarReporteCanvas(){
+  const target = document.querySelector('#reporteImprimible .rep-page');
+  if(!target || typeof html2canvas === 'undefined') return null;
+  return await html2canvas(target, {backgroundColor:'#181c33', scale:2, useCORS:true});
+}
+document.getElementById('btnDescargarImagen').addEventListener('click', async ()=>{
+  try{
+    showToast('Generando imagen...');
+    const canvas = await capturarReporteCanvas();
+    if(!canvas){ showToast('No se pudo generar la imagen', true); return; }
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a'); a.href = url;
+    a.download = 'reporte_' + (document.getElementById('reporteAlcanceSelect').value==='TODOS' ? 'equipo' : document.getElementById('reporteAlcanceSelect').value.replace(/\s+/g,'_')) + '.png';
+    a.click();
+    showToast('Imagen descargada');
+  }catch(e){ showToast('No se pudo generar la imagen (' + e.message + ')', true); }
+});
+document.getElementById('btnDescargarPdf').addEventListener('click', async ()=>{
+  try{
+    showToast('Generando PDF...');
+    const canvas = await capturarReporteCanvas();
+    if(!canvas){ showToast('No se pudo generar el PDF', true); return; }
+    const { jsPDF } = window.jspdf;
+    const imgData = canvas.toDataURL('image/png');
+    const pdfWidth = 210, pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pdfWidth, pdfHeight] });
+    doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    doc.save('reporte_' + (document.getElementById('reporteAlcanceSelect').value==='TODOS' ? 'equipo' : document.getElementById('reporteAlcanceSelect').value.replace(/\s+/g,'_')) + '.pdf');
+    showToast('PDF descargado');
+  }catch(e){ showToast('No se pudo generar el PDF (' + e.message + ')', true); }
+});
+
+// ── Arranque ──
+(async function init(){
+  try{ modoEdicion = sessionStorage.getItem('competenciaMartina')==='1'; }catch(e){}
+  aplicarModo();
+  showToast('⏳ Cargando competencia...');
+  await cargarDatos();
+  render();
+})();
+</script>
+</body>
+</html>
