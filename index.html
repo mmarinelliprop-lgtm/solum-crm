@@ -2111,6 +2111,7 @@ async function cargarDatosDB() {
       }));
     }
     cargarPlanesDesdeMemoria(memRows);
+    cargarContactosDesdeMemoria(memRows);
     // Cargar objetivos guardados
     const objRows = await dbLeer('objetivos');
     if(objRows.length > 1) {
@@ -6041,6 +6042,58 @@ function cargarPlanesDesdeMemoria(rows){
   });
 }
 function getPlanAnual(asesor, anio){ return planesAnuales[asesor+'|'+anio] || null; }
+
+// ── Contador diario de contactos (sistema diario del plan) ──
+// Hoja MEMORIA, clave "contactos|<asesor>|<aaaa-mm-dd>", valor {<tipo de contacto>: cantidad}. Gana la última fila.
+let contactosDiarios = {}; // {"Manu|2027-01-05": {"Prospección":1, ...}}
+function cargarContactosDesdeMemoria(rows){
+  contactosDiarios = {};
+  (rows||[]).forEach(r=>{
+    const clave = String(r[1]||'');
+    if(!clave.startsWith('contactos|')) return;
+    try{ contactosDiarios[clave.slice('contactos|'.length)] = JSON.parse(r[2]); }catch(e){}
+  });
+}
+function isoFechaLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function contactosDe(asesor, iso){ return contactosDiarios[asesor+'|'+iso] || {}; }
+function totalContactosDe(asesor, iso){ return Object.values(contactosDe(asesor, iso)).reduce((s,v)=>s+(Number(v)||0),0); }
+// Semana (lun-vie) de la fecha dada y acumulado del mes hasta esa fecha, contra el objetivo diario del plan.
+function resumenContactosHTML(asesor, plan, fechaRef){
+  const objDia = (plan.sistema||[]).reduce((s,x)=>s+(Number(x.n)||0),0);
+  if(!objDia) return '';
+  const ref = fechaRef || new Date();
+  const lunes = new Date(ref); lunes.setDate(ref.getDate() - ((ref.getDay()+6)%7));
+  const nombres = ['Lun','Mar','Mié','Jue','Vie'];
+  const dias = nombres.map((n,i)=>{ const d=new Date(lunes); d.setDate(lunes.getDate()+i); return {n, iso:isoFechaLocal(d), d}; });
+  const celdas = dias.map(x=>{
+    const tot = totalContactosDe(asesor, x.iso);
+    const futuro = x.d > ref;
+    const color = futuro ? 'var(--text3)' : tot>=objDia ? 'var(--green)' : tot>0 ? 'var(--amber)' : 'var(--red)';
+    return `<div style="flex:1;text-align:center;background:rgba(var(--w),0.04);border-radius:8px;padding:6px 2px">
+      <div style="font-size:10px;color:var(--text3)">${x.n} ${x.d.getDate()}</div>
+      <div style="font-weight:800;color:${color}">${futuro?'–':tot}</div></div>`;
+  }).join('');
+  // Mes: días hábiles transcurridos (hasta la fecha de referencia) × objetivo diario
+  let habiles = 0, totMes = 0;
+  for(let d=new Date(ref.getFullYear(), ref.getMonth(), 1); d<=ref; d.setDate(d.getDate()+1)){
+    if(d.getDay()>=1 && d.getDay()<=5) habiles++;
+    totMes += totalContactosDe(asesor, isoFechaLocal(d));
+  }
+  const objMes = habiles*objDia;
+  const pct = objMes ? Math.round(totMes/objMes*100) : 0;
+  const colorMes = pct>=100?'var(--green)':pct>=80?'var(--amber)':'var(--red)';
+  // Por tipo, en el mes
+  const porTipo = (plan.sistema||[]).map(x=>{
+    let t=0; for(let d=new Date(ref.getFullYear(), ref.getMonth(), 1); d<=ref; d.setDate(d.getDate()+1)) t += Number(contactosDe(asesor, isoFechaLocal(d))[x.t])||0;
+    return `${planEsc(x.t)}: <b>${t}</b>/${(Number(x.n)||0)*habiles}`;
+  }).join(' · ');
+  return `<div style="margin-top:10px">
+    <div class="plan-sub">Contactos cargados · semana actual (objetivo ${objDia} por día)</div>
+    <div style="display:flex;gap:6px">${celdas}</div>
+    <div style="font-size:11.5px;margin-top:8px">Mes: <b style="color:${colorMes}">${totMes} de ${objMes}</b> (${pct}%, ${habiles} días hábiles)</div>
+    <div style="font-size:10.5px;color:var(--text3);margin-top:3px">${porTipo}</div>
+  </div>`;
+}
 function planEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function fmtUSDPlan(n){ return 'USD '+Math.round(Number(n)||0).toLocaleString('es-AR'); }
 // Ticket promedio de las reservas del año (sin caídas), para controlar contra el ticket objetivo.
@@ -6081,7 +6134,8 @@ function renderPlanAnualHTML(asesor, anio, opts){
     <div class="plan-grid">
       ${acciones?`<div><div class="plan-sub">Plan de acción</div>${acciones}</div>`:''}
       ${sistema?`<div><div class="plan-sub">Sistema diario · ${totalDia} contactos por día</div>${sistema}
-        <div style="font-size:10.5px;color:var(--text3);margin-top:6px">${totalDia} contactos × 20 días hábiles = ${totalDia*20} contactos por mes</div></div>`:''}
+        <div style="font-size:10.5px;color:var(--text3);margin-top:6px">${totalDia} contactos × 20 días hábiles = ${totalDia*20} contactos por mes</div>
+        ${opts.conContactos ? resumenContactosHTML(asesor, p) : ''}</div>`:''}
     </div>
     ${notas}
   </div>`;
@@ -6092,7 +6146,7 @@ let _planEditando = null;
 function renderPlanAnualSeguimiento(vendedor, anio){
   const el = document.getElementById('seg-plan-anual'); if(!el) return;
   const ticket = ticketReservasPlan(operaciones.filter(o=>normAgente(o.agente)===normAgente(vendedor)), anio, o=>mesAnioReservaOp(o).anio);
-  el.innerHTML = renderPlanAnualHTML(vendedor, anio, {editable:true, ticket});
+  el.innerHTML = renderPlanAnualHTML(vendedor, anio, {editable:true, ticket, conContactos:true});
 }
 function abrirEditorPlan(asesor, anio){
   _planEditando = {asesor, anio};
