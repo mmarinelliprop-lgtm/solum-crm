@@ -1359,8 +1359,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
         <option value="Franco">Franco</option>
       </select>
       <select class="filter-select" id="seg-mes-sel" onchange="segMesActivo=parseInt(this.value);renderSeguimiento()"></select>
-      <select class="filter-select" id="seg-anio-sel" onchange="renderSeguimiento()">
-        <option value="2027">2027</option><option value="2026" selected>2026</option><option value="2025">2025</option>
+      <select class="filter-select" id="seg-anio-sel" onchange="cambiarAnioSeguimiento(this.value)">
+        <option value="2027">2027</option><option value="2026">2026</option><option value="2025">2025</option>
       </select>
       <button class="btn btn-gold btn-sm" onclick="guardarSeguimiento()">💾 Guardar</button>
       <button id="btn-seg-guardar-pendientes" class="btn btn-sm" onclick="guardarCambiosPendientes()" style="display:none;background:var(--amber);color:var(--bg);animation:pulse 1s infinite">💾 Guardar cambios</button>
@@ -2085,8 +2085,12 @@ async function cargarDatosDB() {
     if(objRows.length > 1) {
       objRows.slice(1).forEach(r => {
         const vendedor=r[1], key=r[2], val=parseFloat(r[3])||0;
-        if(!segObjetivos[vendedor]) segObjetivos[vendedor]={...(OBJ_BASE[vendedor]||OBJ_BASE['Martina'])};
-        segObjetivos[vendedor][key] = val;
+        if(!_objFlatGuardados[vendedor]) _objFlatGuardados[vendedor]={};
+        _objFlatGuardados[vendedor][key] = val;
+        Object.values(segObjetivosPorAnio).forEach(objAnio=>{
+          if(!objAnio[vendedor]) objAnio[vendedor]={...(OBJ_BASE[vendedor]||OBJ_BASE['Martina'])};
+          objAnio[vendedor][key] = val;
+        });
       });
     }
     // Cargar seguimiento manual guardado (datos reales + objetivos)
@@ -2098,18 +2102,20 @@ async function cargarDatosDB() {
       // sin importar el orden en que la planilla las devuelva.
       segRows.slice(1).sort((a,b)=>(parseFloat(a[0])||0)-(parseFloat(b[0])||0)).forEach(r => {
         const vendedor=r[1], mes=parseInt(r[2]), key=String(r[3]), val=parseFloat(r[4])||0;
-        if(!segData[vendedor]) segData[vendedor]={};
+        const anioFila = anioDeFila(r[5]);
+        const dAnio = segDataDeAnio(anioFila), oAnio = segObjDeAnio(anioFila);
+        if(!dAnio[vendedor]) dAnio[vendedor]={};
         
         if(key.startsWith('obj_')) {
-          // Objetivo mensual: obj_KEY guardado en mes específico
+          // Objetivo mensual: obj_KEY guardado en mes específico (del año de la fila)
           const metrica = key.replace('obj_','');
-          if(!segObjetivos[vendedor]) segObjetivos[vendedor]={};
-          if(!segObjetivos[vendedor][mes]) segObjetivos[vendedor][mes]={};
-          segObjetivos[vendedor][mes][metrica] = val;
+          if(!oAnio[vendedor]) oAnio[vendedor]={};
+          if(!oAnio[vendedor][mes]) oAnio[vendedor][mes]={};
+          oAnio[vendedor][mes][metrica] = val;
         } else {
           // Datos reales
-          if(!segData[vendedor][mes]) segData[vendedor][mes]={};
-          segData[vendedor][mes][key] = val;
+          if(!dAnio[vendedor][mes]) dAnio[vendedor][mes]={};
+          dAnio[vendedor][mes][key] = val;
         }
       });
     }
@@ -2173,14 +2179,15 @@ async function cargarDatosDB() {
       semRows.slice(1).forEach(r => {
         const vendedor=r[1], mes=parseInt(r[2]), semIdx=parseInt(r[3]), key=r[4], val=parseFloat(r[5])||0;
         if(!vendedor || isNaN(mes) || isNaN(semIdx) || !key) return; // fila vacía/inválida, ignorar
-        if(!segData[vendedor]) segData[vendedor]={};
-        if(!segData[vendedor][mes]) segData[vendedor][mes]={};
-        if(!segData[vendedor][mes].semanas) segData[vendedor][mes].semanas=[];
-        while(segData[vendedor][mes].semanas.length <= semIdx){
-          segData[vendedor][mes].semanas.push({fecha:'',vals:{}});
+        const dAnio = segDataDeAnio(anioDeFila(r[6]));
+        if(!dAnio[vendedor]) dAnio[vendedor]={};
+        if(!dAnio[vendedor][mes]) dAnio[vendedor][mes]={};
+        if(!dAnio[vendedor][mes].semanas) dAnio[vendedor][mes].semanas=[];
+        while(dAnio[vendedor][mes].semanas.length <= semIdx){
+          dAnio[vendedor][mes].semanas.push({fecha:'',vals:{}});
         }
-        if(key==='fecha') segData[vendedor][mes].semanas[semIdx].fecha = val;
-        else segData[vendedor][mes].semanas[semIdx].vals[key] = val;
+        if(key==='fecha') dAnio[vendedor][mes].semanas[semIdx].fecha = val;
+        else dAnio[vendedor][mes].semanas[semIdx].vals[key] = val;
       });
     }
 
@@ -2190,12 +2197,13 @@ async function cargarDatosDB() {
       accRows.slice(1).forEach(r => {
         const [ts, vendedor, mes, semIdx, accionId, texto, cumplida] = r;
         if(!vendedor || !accionId) return;
-        if(!segAcciones[vendedor]) segAcciones[vendedor]={};
-        if(!segAcciones[vendedor][mes]) segAcciones[vendedor][mes]={};
-        if(!segAcciones[vendedor][mes][semIdx]) segAcciones[vendedor][mes][semIdx]={};
+        const aAnio = segAccionesDeAnio(anioDeFila(r[7]));
+        if(!aAnio[vendedor]) aAnio[vendedor]={};
+        if(!aAnio[vendedor][mes]) aAnio[vendedor][mes]={};
+        if(!aAnio[vendedor][mes][semIdx]) aAnio[vendedor][mes][semIdx]={};
         // último valor guardado para ese accionId gana (texto vacío = fue borrada)
-        if(texto===''||texto===undefined) delete segAcciones[vendedor][mes][semIdx][accionId];
-        else segAcciones[vendedor][mes][semIdx][accionId] = {texto, cumplida: cumplida===true||cumplida==='true'};
+        if(texto===''||texto===undefined) delete aAnio[vendedor][mes][semIdx][accionId];
+        else aAnio[vendedor][mes][semIdx][accionId] = {texto, cumplida: cumplida===true||cumplida==='true'};
       });
     }
 
@@ -2385,6 +2393,37 @@ const SEG_DATA_REAL = {
 
 // Store de seguimiento: {vendedor: {mes: {metrica: valor, semanas:[{fecha,vals}]}}}
 let segData = {};
+// ── Seguimiento por año ──
+// Las filas de "seguimiento", "seguimiento_semanal" y "seguimiento_acciones" llevan el año en una
+// columna extra al final. Las filas viejas (sin esa columna) son de 2026. segData / segObjetivos /
+// segAcciones apuntan siempre al año activo del selector, así el resto del código no cambia.
+const SEG_ANIO_LEGADO = 2026;
+let segAnioActivo = new Date().getFullYear();
+const segDataPorAnio = {};
+const segObjetivosPorAnio = {};
+const segAccionesPorAnio = {};
+const _objFlatGuardados = {}; // overrides de la tabla "objetivos" (sin mes), valen para todos los años
+function anioDeFila(v){ const n=parseInt(v); return (n>=2000 && n<2100) ? n : SEG_ANIO_LEGADO; }
+function segDataDeAnio(a){ return segDataPorAnio[a] || (segDataPorAnio[a]={}); }
+function segAccionesDeAnio(a){ return segAccionesPorAnio[a] || (segAccionesPorAnio[a]={}); }
+function segObjDeAnio(a){
+  if(!segObjetivosPorAnio[a]){
+    const o={};
+    VENDEDORES_SEG.forEach(v=>{ o[v]={...(OBJ_BASE[v]||OBJ_BASE['Martina']), ...(_objFlatGuardados[v]||{})}; });
+    Object.keys(_objFlatGuardados).forEach(v=>{ if(!o[v]) o[v]={...(OBJ_BASE[v]||OBJ_BASE['Martina']), ..._objFlatGuardados[v]}; });
+    segObjetivosPorAnio[a]=o;
+  }
+  return segObjetivosPorAnio[a];
+}
+function setSegAnioActivo(a){
+  a = parseInt(a) || new Date().getFullYear();
+  segAnioActivo = a;
+  segData = segDataDeAnio(a);
+  segObjetivos = segObjDeAnio(a);
+  segAcciones = segAccionesDeAnio(a);
+  const sel = document.getElementById('seg-anio-sel');
+  if(sel && String(sel.value)!==String(a)) sel.value = String(a);
+}
 // Acciones a cumplir por semana: {vendedor: {mes: {semIdx: {accionId: {texto, cumplida}}}}}
 let segAcciones = {};
 
@@ -2395,7 +2434,7 @@ let busquedas = [];
 
 // Objetivos editables por vendedor (arrancan con los base)
 let segObjetivos = {};
-VENDEDORES_SEG.forEach(v => { segObjetivos[v] = {...(OBJ_BASE[v]||OBJ_BASE['Martina'])}; });
+setSegAnioActivo(segAnioActivo);
 
 let segVendedorActivo = "Martina"; // vendedor activo en seguimiento
 let segMesActivo = new Date().getMonth()+1; // mes "en curso" que se muestra en la ficha del vendedor (elegible)
@@ -2559,8 +2598,12 @@ const OBJETIVOS_VENDEDOR_BASE = { 'Martina':75000, 'Kito':40000, 'Franco':50000,
 const OBJETIVO_EQUIPO_ANUAL = 180000; // suma facturación bruta de todo el equipo, sin Martina
 const VIAJE_UMBRAL_ESPECIAL = { 'Kito':45000, 'Martina':85000, 'Franco':56000, 'Luli':14000, 'Joaquin':14000 }; // resto (sistema del 50%): 34000
 
-function objetivoBaseVendedor(agente){
+// Objetivo anual de facturación por año (pisa al base solo para ese año). Los meses se cargan en Seguimiento.
+const OBJETIVOS_VENDEDOR_POR_ANIO = { 2027: { 'Manu':64000 } };
+function objetivoBaseVendedor(agente, anio){
   const n = normAgente(agente);
+  const porAnio = OBJETIVOS_VENDEDOR_POR_ANIO[anio || segAnioActivo]?.[n];
+  if(porAnio !== undefined) return porAnio;
   return OBJETIVOS_VENDEDOR_BASE[n] !== undefined ? OBJETIVOS_VENDEDOR_BASE[n] : 30000;
 }
 function viajeUmbralVendedor(agente){
@@ -2725,8 +2768,8 @@ function facPorCobrarDeAgente(vendedor){
 }
 
 function getSegMes(vendedor, mes, anio) {
-  anio = anio || new Date().getFullYear();
-  const manual = segData?.[vendedor]?.[mes] || {};
+  anio = anio || segAnioActivo || new Date().getFullYear();
+  const manual = segDataPorAnio?.[anio]?.[vendedor]?.[mes] || {};
   const merged = {...manual};
 
   if(SEG_SIN_OPERACIONES.includes(vendedor)) return merged;
@@ -2808,7 +2851,7 @@ function corregirIncongruencia(alertaId) {
   if(!segData[alerta.vendedor]) segData[alerta.vendedor]={};
   if(!segData[alerta.vendedor][alerta.mes]) segData[alerta.vendedor][alerta.mes]={};
   segData[alerta.vendedor][alerta.mes][alerta.key] = alerta.valorCorrecto;
-  dbGuardar('seguimiento', [Date.now(), alerta.vendedor, alerta.mes, alerta.key, alerta.valorCorrecto]);
+  dbGuardar('seguimiento', [Date.now(), alerta.vendedor, alerta.mes, alerta.key, alerta.valorCorrecto, segAnioActivo]);
   detectarIncongruencias();
   renderSeguimiento();
   showToast(`✅ Seguimiento actualizado: ${alerta.vendedor} - ${MESES_NOMBRES[alerta.mes]}`);
@@ -2818,8 +2861,8 @@ function corregirIncongruencia(alertaId) {
 
 // ── Gestión de cambios pendientes ──
 function registrarCambioPendiente(vendedor, mes, key, valor, inputEl){
-  const k = vendedor+'|'+mes+'|'+key;
-  _cambiosPendientes[k] = {vendedor, mes, key, valor: parseInt(valor)||0};
+  const k = segAnioActivo+'|'+vendedor+'|'+mes+'|'+key;
+  _cambiosPendientes[k] = {vendedor, mes, key, valor: parseInt(valor)||0, anio: segAnioActivo};
   _hayPendientes = true;
   // Marcar el input visualmente
   if(inputEl){ inputEl.style.borderColor = 'var(--amber)'; inputEl.style.borderRadius='3px'; }
@@ -2829,8 +2872,8 @@ function registrarCambioPendiente(vendedor, mes, key, valor, inputEl){
 }
 
 function registrarCambioSemanalPendiente(vendedor, mes, idx, key, valor){
-  const k = vendedor+'|'+mes+'|'+idx+'|'+key;
-  _cambiosSemanalPendientes[k] = {vendedor, mes, idx, key, valor};
+  const k = segAnioActivo+'|'+vendedor+'|'+mes+'|'+idx+'|'+key;
+  _cambiosSemanalPendientes[k] = {vendedor, mes, idx, key, valor, anio: segAnioActivo};
   _hayPendientes = true;
   const btnSave = document.getElementById('btn-seg-guardar-pendientes');
   if(btnSave){ btnSave.style.display='inline-flex'; btnSave.style.animation='pulse 1s infinite'; }
@@ -2844,19 +2887,24 @@ async function guardarCambiosPendientes(callback){
 
   // Aplicar todos los cambios en memoria primero (para que se vea al instante)
   cambios.forEach(c=>{
+    const anioC = c.anio || segAnioActivo;
     if(c.key.startsWith('obj_')){
       const metrica = c.key.replace('obj_','');
-      if(!segObjetivos[c.vendedor]) segObjetivos[c.vendedor]={};
-      if(!segObjetivos[c.vendedor][c.mes]) segObjetivos[c.vendedor][c.mes]={};
-      segObjetivos[c.vendedor][c.mes][metrica] = c.valor;
+      const oAnio = segObjDeAnio(anioC);
+      if(!oAnio[c.vendedor]) oAnio[c.vendedor]={};
+      if(!oAnio[c.vendedor][c.mes]) oAnio[c.vendedor][c.mes]={};
+      oAnio[c.vendedor][c.mes][metrica] = c.valor;
     } else {
-      setSegVal(c.vendedor,c.mes,c.key,c.valor);
+      const dAnio = segDataDeAnio(anioC);
+      if(!dAnio[c.vendedor]) dAnio[c.vendedor]={};
+      if(!dAnio[c.vendedor][c.mes]) dAnio[c.vendedor][c.mes]={};
+      dAnio[c.vendedor][c.mes][c.key] = c.valor;
     }
-    filas.push([Date.now()+Math.random(), c.vendedor, c.mes, c.key, c.valor]);
+    filas.push([Date.now()+Math.random(), c.vendedor, c.mes, c.key, c.valor, anioC]);
   });
 
   const cambiosSemanal = Object.values(_cambiosSemanalPendientes);
-  const filasSemanal = cambiosSemanal.map(c=>[Date.now()+Math.random(), c.vendedor, c.mes, c.idx, c.key, c.valor]);
+  const filasSemanal = cambiosSemanal.map(c=>[Date.now()+Math.random(), c.vendedor, c.mes, c.idx, c.key, c.valor, c.anio || segAnioActivo]);
 
   showToast('⏳ Guardando cambios...');
   const okMensual = filas.length ? await dbGuardarLote('seguimiento', filas) : true;
@@ -3290,7 +3338,7 @@ async function ejecutarPlanilla(op, g) {
     if(!segData[agSeg]) segData[agSeg]={};
     if(!segData[agSeg][mesVenta]) segData[agSeg][mesVenta]={};
     // v y f se calculan desde operaciones en getSegMes, no hace falta guardar
-    dbGuardar('seguimiento',[Date.now(),agSeg,mesVenta,'v_planilla',1]);
+    dbGuardar('seguimiento',[Date.now(),agSeg,mesVenta,'v_planilla',1, op.anio || segAnioActivo]);
   }
 
   // Finanzas
@@ -3639,7 +3687,7 @@ function abrirFichaAsesor(nombre){
   }).join('') || '<tr><td colspan="5" style="color:#888">Sin operaciones este año</td></tr>';
 
   // Comparación vs. objetivo de facturación anual propio
-  const objFacturacion = objetivoBaseVendedor(nombre);
+  const objFacturacion = objetivoBaseVendedor(nombre, anioF);
   const pctObjFacturacion = Math.min(100, Math.round(facturado/objFacturacion*100));
 
   // Progreso hacia el viaje/premio especial
@@ -5438,6 +5486,14 @@ function renderSegFunnel(wrapId, data){
     </div>`).join('');
 }
 
+// Cambiar el año del seguimiento: si hay cambios sin guardar, se guardan primero (cada cambio
+// ya recuerda su año), y después todo el seguimiento pasa a leer/escribir el año elegido.
+async function cambiarAnioSeguimiento(anio){
+  if(_hayPendientes) await guardarCambiosPendientes();
+  setSegAnioActivo(anio);
+  renderSeguimiento();
+}
+
 function renderSeguimiento(){
   try{
   const vendedor = segVendedorActivo || 'Martina';
@@ -5460,7 +5516,7 @@ function renderSeguimiento(){
   // Datos financieros globales del vendedor, usados más abajo para armar el tablero KPI unificado
   const est = estadoNivelVendedor(vendedor, anioSeg);
   const facPorCobrar = facPorCobrarDeAgente(vendedor);
-  const objetivoBase = objetivoBaseVendedor(vendedor);
+  const objetivoBase = objetivoBaseVendedor(vendedor, anioSeg);
   const premioViaje = viajeUmbralVendedor(vendedor);
   const mesHoy = segMesActivo || (new Date().getMonth()+1);
   const dMes = getSegMes(vendedor, mesHoy, anioSeg);
@@ -6077,7 +6133,7 @@ function renderAccionesSemanaHTML(vendedor, mes, semIdx){
 }
 
 function guardarAccionSemana(vendedor, mes, semIdx, accionId, texto, cumplida){
-  dbGuardar('seguimiento_acciones', [Date.now(), vendedor, mes, semIdx, accionId, texto, cumplida]);
+  dbGuardar('seguimiento_acciones', [Date.now(), vendedor, mes, semIdx, accionId, texto, cumplida, segAnioActivo]);
 }
 
 function agregarAccionSemana(vendedor, mes, semIdx){
@@ -6732,7 +6788,7 @@ function actualizarMensualDesdeSemanal(vendedor, mes, anio) {
   keys.forEach(k => {
     if(totales[k] > 0) {
       segData[vendedor][mes][k] = totales[k];
-      dbGuardar('seguimiento', [Date.now(), vendedor, mes, k, totales[k]]);
+      dbGuardar('seguimiento', [Date.now(), vendedor, mes, k, totales[k], segAnioActivo]);
     }
   });
 }
@@ -7183,12 +7239,14 @@ function procesarAccion(accion){
 
     // Cruzar con seguimiento del agente
     const agSeg = mapAgenteToSeg(newOp.agente);
-    if(!segData[agSeg]) segData[agSeg]={};
-    if(!segData[agSeg][newOp.mes]) segData[agSeg][newOp.mes]={};
+    const anioSegOp = newOp.anio || segAnioActivo;
+    const dOp = segDataDeAnio(anioSegOp);
+    if(!dOp[agSeg]) dOp[agSeg]={};
+    if(!dOp[agSeg][newOp.mes]) dOp[agSeg][newOp.mes]={};
     if(estado==='Por cobrar'){
-      // Nueva reserva → sumar +1 a r y guardar en Sheet
-      segData[agSeg][newOp.mes].r = (segData[agSeg][newOp.mes].r||0)+1;
-      dbGuardar('seguimiento', [Date.now(), agSeg, newOp.mes, 'r', segData[agSeg][newOp.mes].r]);
+      // Nueva reserva → sumar +1 a r y guardar en Sheet (en el año de la operación)
+      dOp[agSeg][newOp.mes].r = (dOp[agSeg][newOp.mes].r||0)+1;
+      dbGuardar('seguimiento', [Date.now(), agSeg, newOp.mes, 'r', dOp[agSeg][newOp.mes].r, anioSegOp]);
     } else if(estado==='Cobrada'){
       // v y f se calculan en getSegMes desde operaciones — no guardar en segData
       if(!historicoIngresos[newOp.anio]) historicoIngresos[newOp.anio]={};

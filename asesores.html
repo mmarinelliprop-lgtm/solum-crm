@@ -207,9 +207,9 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
 
   <div class="content" id="content-semana">
     <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-      <select class="inp" id="ficha-anio-sel" style="width:auto" onchange="renderFichaPersonal();renderKpisYMotivacion();renderMisOperaciones()">
+      <select class="inp" id="ficha-anio-sel" style="width:auto" onchange="cambiarAnioFicha()">
         <option value="2025">2025</option>
-        <option value="2026" selected>2026</option>
+        <option value="2026">2026</option>
         <option value="2027">2027</option>
       </select>
     </div>
@@ -641,7 +641,10 @@ async function entrarApp(){
   const mesHoy = new Date().getMonth()+1;
   const selMes = document.getElementById('sem-mes-sel');
   selMes.innerHTML = MESES_NOMBRES.slice(1).map((m,i)=>`<option value="${i+1}" ${i+1===mesHoy?'selected':''}>${m}</option>`).join('');
+  const selAnio = document.getElementById('ficha-anio-sel');
+  if(selAnio) selAnio.value = String(new Date().getFullYear());
   await cargarTodo();
+  setAnioAsesor(anioFichaSeleccionado());
   renderFichaPersonal();
   renderKpisYMotivacion();
   renderSemana();
@@ -671,6 +674,22 @@ let operacionesPropias = []; // solo las del asesor logueado, leídas de la mism
 let _siguienteIdOp = 1; // próximo ID correlativo libre, calculado sobre toda la tabla al cargar
 let segObjetivosPropios = {}; // {mes: {metrica: valor}} — overrides que Martina carga por vendedor/mes en index.html
 let segMensualPropio = {}; // {mes: {metrica: valor real}} — igual que segData[vendedor][mes] en index.html
+// ── Seguimiento por año (igual que index.html) ──
+// Las filas de seguimiento / seguimiento_semanal / seguimiento_acciones llevan el año en una columna
+// extra al final; las viejas (sin esa columna) son de 2026. Las variables de arriba apuntan siempre
+// al año elegido en el selector de la ficha.
+const SEG_ANIO_LEGADO = 2026;
+const _segPorAnio = {};
+function anioDeFila(v){ const n=parseInt(v); return (n>=2000 && n<2100) ? n : SEG_ANIO_LEGADO; }
+function segDeAnio(a){ return _segPorAnio[a] || (_segPorAnio[a]={data:{}, acciones:{}, obj:{}, mensual:{}}); }
+function setAnioAsesor(a){
+  const d = segDeAnio(parseInt(a) || new Date().getFullYear());
+  segData = d.data; segAcciones = d.acciones; segObjetivosPropios = d.obj; segMensualPropio = d.mensual;
+}
+function cambiarAnioFicha(){
+  setAnioAsesor(anioFichaSeleccionado());
+  renderFichaPersonal(); renderKpisYMotivacion(); renderSemana(); renderMisOperaciones();
+}
 
 // Igual que en index.html: objetivo anual base y umbral de viaje por vendedor (resto: 30000/34000),
 // y la estacionalidad trimestral para proyecciones.
@@ -680,7 +699,9 @@ const SEG_SIN_OPERACIONES = ['Franco'];
 const SEG_POR_COBRAR_MANUAL = { 'Franco': 2550 };
 const PESOS_TRIMESTRE = [0.20, 0.225, 0.255, 0.32];
 function pesoMensualAs(mes){ return PESOS_TRIMESTRE[Math.floor((mes-1)/3)]/3; }
-function objetivoBasePropio(){ return OBJETIVOS_VENDEDOR_BASE[sesionActiva] ?? 30000; }
+// Objetivo anual de facturación por año (pisa al base solo para ese año) — mismo valor que en index.html.
+const OBJETIVOS_VENDEDOR_POR_ANIO = { 2027: { 'Manu':64000 } };
+function objetivoBasePropio(){ return OBJETIVOS_VENDEDOR_POR_ANIO[anioFichaSeleccionado()]?.[sesionActiva] ?? OBJETIVOS_VENDEDOR_BASE[sesionActiva] ?? 30000; }
 function viajeUmbralPropio(){ return VIAJE_UMBRAL_ESPECIAL[sesionActiva] ?? 34000; }
 // Facturación BRUTA (comisión total de la inmobiliaria, no mi comisión personal): es la base real
 // del sistema de objetivo/viaje/escalera de % (30k/34k/40k/50k son montos de facturación bruta, no
@@ -758,10 +779,11 @@ async function cargarTodo(){
   if(semRows.length>1) semRows.slice(1).forEach(r=>{
     const vendedor=r[1], mes=parseInt(r[2]), semIdx=parseInt(r[3]), key=r[4], val=parseFloat(r[5])||0;
     if(vendedor!==sesionActiva || isNaN(mes) || isNaN(semIdx) || !key) return;
-    if(!segData[mes]) segData[mes]={semanas:[]};
-    while(segData[mes].semanas.length<=semIdx) segData[mes].semanas.push({fecha:'',vals:{}});
-    if(key==='fecha') segData[mes].semanas[semIdx].fecha = val;
-    else segData[mes].semanas[semIdx].vals[key] = val;
+    const dA = segDeAnio(anioDeFila(r[6])).data;
+    if(!dA[mes]) dA[mes]={semanas:[]};
+    while(dA[mes].semanas.length<=semIdx) dA[mes].semanas.push({fecha:'',vals:{}});
+    if(key==='fecha') dA[mes].semanas[semIdx].fecha = val;
+    else dA[mes].semanas[semIdx].vals[key] = val;
   });
 
   // Objetivos mensuales personalizados que Martina edita por vendedor/mes en index.html
@@ -772,26 +794,28 @@ async function cargarTodo(){
   if(segRows.length>1) segRows.slice(1).sort((a,b)=>(parseFloat(a[0])||0)-(parseFloat(b[0])||0)).forEach(r=>{
     const vendedor=r[1], mes=parseInt(r[2]), key=String(r[3]), val=parseFloat(r[4])||0;
     if(vendedor!==sesionActiva || isNaN(mes)) return;
+    const sA = segDeAnio(anioDeFila(r[5]));
     if(key.startsWith('obj_')){
       const metrica = key.replace('obj_','');
-      if(!segObjetivosPropios[mes]) segObjetivosPropios[mes]={};
-      segObjetivosPropios[mes][metrica] = val;
+      if(!sA.obj[mes]) sA.obj[mes]={};
+      sA.obj[mes][metrica] = val;
     } else {
       // Valores reales mensuales (cp/m/r/v/f, etc.) cargados por Martina en la tabla anual de
       // index.html — necesarios para la ficha personal (sobre todo para vendedores sin operaciones
       // propias, como Franco, donde esto es la única fuente de su facturación real).
-      if(!segMensualPropio[mes]) segMensualPropio[mes]={};
-      segMensualPropio[mes][key] = val;
+      if(!sA.mensual[mes]) sA.mensual[mes]={};
+      sA.mensual[mes][key] = val;
     }
   });
 
   if(accRows.length>1) accRows.slice(1).forEach(r=>{
     const [ts,vendedor,mes,semIdx,accionId,texto,cumplida] = r;
     if(vendedor!==sesionActiva || !accionId) return;
-    if(!segAcciones[mes]) segAcciones[mes]={};
-    if(!segAcciones[mes][semIdx]) segAcciones[mes][semIdx]={};
-    if(texto===''||texto===undefined) delete segAcciones[mes][semIdx][accionId];
-    else segAcciones[mes][semIdx][accionId] = {texto, cumplida: cumplida===true||cumplida==='true'};
+    const aA = segDeAnio(anioDeFila(r[7])).acciones;
+    if(!aA[mes]) aA[mes]={};
+    if(!aA[mes][semIdx]) aA[mes][semIdx]={};
+    if(texto===''||texto===undefined) delete aA[mes][semIdx][accionId];
+    else aA[mes][semIdx][accionId] = {texto, cumplida: cumplida===true||cumplida==='true'};
   });
 
   if(clienteRows.length>1){
@@ -1039,7 +1063,7 @@ function renderFichaPersonal(){
 }
 
 function renderKpisYMotivacion(mesSel){
-  const anio = new Date().getFullYear();
+  const anio = anioFichaSeleccionado();
   const mesHoyReal = new Date().getMonth()+1;
   const mesActual = mesSel || mesHoyReal;
   const obj = objVendedorMes(mesActual);
@@ -1110,7 +1134,7 @@ function diasHabilesMes(anio, mes){
 
 function renderSemana(){
   const mes = parseInt(document.getElementById('sem-mes-sel').value);
-  const anio = new Date().getFullYear();
+  const anio = anioFichaSeleccionado();
   const semanas = getSemanasMes(anio, mes);
   const semData = segData[mes]?.semanas || [];
   const obj = objVendedorMes(mes);
@@ -1172,14 +1196,14 @@ function actualizarMensualPropia(mes){
   const semanasMes = segData[mes]?.semanas || [];
   SEM_METRICAS.forEach(({key})=>{
     const total = semanasMes.reduce((s,sem)=>s+(parseFloat(sem.vals?.[key])||0),0);
-    dbGuardar('seguimiento', [Date.now(), sesionActiva, mes, key, total]);
+    dbGuardar('seguimiento', [Date.now(), sesionActiva, mes, key, total, anioFichaSeleccionado()]);
   });
 }
 function guardarMetricaSemana(mes, semIdx, key, val){
   if(!segData[mes]) segData[mes]={semanas:[]};
   while(segData[mes].semanas.length<=semIdx) segData[mes].semanas.push({fecha:'',vals:{}});
   segData[mes].semanas[semIdx].vals[key] = parseFloat(val)||0;
-  dbGuardar('seguimiento_semanal', [Date.now(), sesionActiva, mes, semIdx, key, parseFloat(val)||0]);
+  dbGuardar('seguimiento_semanal', [Date.now(), sesionActiva, mes, semIdx, key, parseFloat(val)||0, anioFichaSeleccionado()]);
   actualizarMensualPropia(mes);
   if(mes === new Date().getMonth()+1) renderKpisYMotivacion();
   showToast('Guardado');
@@ -1192,14 +1216,14 @@ function agregarAccion(mes, semIdx){
   if(!segAcciones[mes]) segAcciones[mes]={};
   if(!segAcciones[mes][semIdx]) segAcciones[mes][semIdx]={};
   segAcciones[mes][semIdx][accionId] = {texto, cumplida:false};
-  dbGuardar('seguimiento_acciones', [Date.now(), sesionActiva, mes, semIdx, accionId, texto, false]);
+  dbGuardar('seguimiento_acciones', [Date.now(), sesionActiva, mes, semIdx, accionId, texto, false, anioFichaSeleccionado()]);
   renderSemana();
 }
 function toggleAccion(mes, semIdx, accionId, cumplida){
   const a = segAcciones?.[mes]?.[semIdx]?.[accionId];
   if(!a) return;
   a.cumplida = cumplida;
-  dbGuardar('seguimiento_acciones', [Date.now(), sesionActiva, mes, semIdx, accionId, a.texto, cumplida]);
+  dbGuardar('seguimiento_acciones', [Date.now(), sesionActiva, mes, semIdx, accionId, a.texto, cumplida, anioFichaSeleccionado()]);
   showToast('Guardado');
 }
 
