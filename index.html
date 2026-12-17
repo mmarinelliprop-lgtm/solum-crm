@@ -609,6 +609,19 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
 .seg-ritmo-tag.ok{background:rgba(45,212,196,.15);color:#2DD4C4;}
 .seg-ritmo-tag.late{background:rgba(255,79,160,.16);color:#FF4FA0;}
 .seg-accion-tag{font-size:9.5px;font-weight:800;white-space:nowrap;}
+
+/* Plan del año por asesor */
+.plan-anual-card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;margin-bottom:18px}
+.plan-kpi{flex:1;min-width:180px;background:rgba(var(--w),0.04);border-radius:10px;padding:10px 12px}
+.plan-kpi-l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+.plan-kpi-v{font-size:18px;font-weight:800;margin:2px 0}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.plan-sub{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:6px}
+.plan-accion{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(var(--w),0.05);font-size:12.5px}
+.plan-accion.done b{text-decoration:line-through;opacity:.6}
+.plan-accion input{margin-top:3px}
+.plan-sis{display:flex;gap:10px;align-items:center;padding:5px 0}
+.plan-sis-n{min-width:30px;height:30px;border-radius:8px;background:rgba(var(--w),0.07);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -1371,6 +1384,9 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
   <!-- Tablero KPI unificado: financiero global + mes en curso + acumulado anual + embudos -->
   <div id="seg-kpi-unificado" style="margin-bottom:24px;"></div>
 
+  <!-- Plan del año del asesor: meta personal, ticket, plan de acción y sistema diario -->
+  <div id="seg-plan-anual"></div>
+
   <!-- Vista: Tabla anual -->
   <div id="seg-vista-tabla">
     <div class="table-wrap" style="overflow-x:auto;margin-bottom:24px">
@@ -1563,6 +1579,20 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
 </div>
 
 <!-- Modal: Nueva/Editar Captación (reemplaza prompts encadenados) -->
+<div class="modal-overlay hidden" id="modalPlanAnual">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-title" id="plan-m-title">Plan del año</div>
+    <div class="modal-field"><label class="modal-label">Meta personal</label><input class="modal-input" id="plan-m-meta" placeholder="Ej: USD 15.000 – 20.000 de ahorro para diversificar ingresos"></div>
+    <div class="modal-field"><label class="modal-label">Ticket promedio objetivo (USD, vacío si no aplica)</label><input class="modal-input" id="plan-m-ticket" type="number" min="0"></div>
+    <div class="modal-field"><label class="modal-label">Plan de acción — una por línea: Título — detalle</label><textarea class="modal-input" id="plan-m-acciones" rows="7"></textarea></div>
+    <div class="modal-field"><label class="modal-label">Sistema diario — una por línea: cantidad | tipo de contacto | detalle</label><textarea class="modal-input" id="plan-m-sistema" rows="5" placeholder="1 | Prospección | referidos y ex clientes"></textarea></div>
+    <div class="modal-field"><label class="modal-label">Notas y criterios — una por línea</label><textarea class="modal-input" id="plan-m-notas" rows="4"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modalPlanAnual')">Cancelar</button>
+      <button class="btn btn-gold" onclick="guardarPlanModal()">Guardar</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="modalCaptacion">
   <div class="modal">
     <div class="modal-title" id="capm-title">Nueva captación</div>
@@ -2080,6 +2110,7 @@ async function cargarDatosDB() {
         fecha: r[0], clave: r[1], valor: r[2]
       }));
     }
+    cargarPlanesDesdeMemoria(memRows);
     // Cargar objetivos guardados
     const objRows = await dbLeer('objetivos');
     if(objRows.length > 1) {
@@ -5623,6 +5654,7 @@ function renderSeguimiento(){
   ];
 
   // ── Tablero KPI unificado: financiero global · mes en curso / acumulado anual · embudos ──
+  renderPlanAnualSeguimiento(vendedor, anioSeg);
   const kpiEl = document.getElementById('seg-kpi-unificado');
   if(kpiEl){
     // Vendedores del "sistema del 50%" (todos salvo Martina y Kito, que tienen % fijo) tienen además
@@ -5991,6 +6023,117 @@ function renderAnalisisEquipo(analisis){
       </div>
     </div>
     <button class="btn btn-outline btn-sm" style="margin-top:12px" onclick="iniciarAnalisisEquipo()">🔄 Regenerar análisis</button>`;
+}
+
+// ═══════════════════════════════════════════════
+// PLAN DEL AÑO POR ASESOR (meta personal, ticket, plan de acción, sistema diario de contactos)
+// Se guarda en la hoja MEMORIA con clave "plan_anual|<asesor>|<año>" y el plan como JSON.
+// Cada cambio agrega una fila nueva; al leer, gana la última. Mismo código en index.html y asesores.html.
+// ═══════════════════════════════════════════════
+let planesAnuales = {}; // {"Manu|2027": {...}}
+function cargarPlanesDesdeMemoria(rows){
+  planesAnuales = {};
+  (rows||[]).slice(1).forEach(r=>{
+    const clave = String(r[1]||'');
+    if(!clave.startsWith('plan_anual|')) return;
+    try{ planesAnuales[clave.slice('plan_anual|'.length)] = JSON.parse(r[2]); }catch(e){}
+  });
+}
+function getPlanAnual(asesor, anio){ return planesAnuales[asesor+'|'+anio] || null; }
+function planEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtUSDPlan(n){ return 'USD '+Math.round(Number(n)||0).toLocaleString('es-AR'); }
+// Ticket promedio de las reservas del año (sin caídas), para controlar contra el ticket objetivo.
+function ticketReservasPlan(ops, anio, anioDeOp){
+  const lista = (ops||[]).filter(o=>o.estado!=='Caída' && (Number(o.precio)||0)>0 && anioDeOp(o)===anio);
+  return {n:lista.length, prom: lista.length ? lista.reduce((s,o)=>s+(Number(o.precio)||0),0)/lista.length : 0};
+}
+// asesor/anio: a quién pertenece. opts.editable: muestra botón editar y permite tildar acciones.
+// opts.ticket: {n, prom} de las reservas del año.
+function renderPlanAnualHTML(asesor, anio, opts){
+  opts = opts || {};
+  const p = getPlanAnual(asesor, anio);
+  const btnEditar = opts.editable ? `<button class="btn btn-outline btn-sm" onclick="abrirEditorPlan('${planEsc(asesor)}',${anio})">${p?'Editar plan':'+ Cargar plan '+anio}</button>` : '';
+  if(!p) return opts.editable ? `<div class="plan-anual-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text3)">Sin plan ${anio} cargado para ${planEsc(asesor)}.</span>${btnEditar}</div>` : '';
+  const totalDia = (p.sistema||[]).reduce((s,x)=>s+(Number(x.n)||0),0);
+  const t = opts.ticket;
+  let ticketHTML = '';
+  if(p.ticket){
+    const pct = t && t.n ? Math.round(t.prom/p.ticket*100) : null;
+    const color = pct===null ? 'var(--text3)' : pct>=100 ? 'var(--green)' : pct>=90 ? 'var(--amber)' : 'var(--red)';
+    ticketHTML = `<div class="plan-kpi"><div class="plan-kpi-l">Ticket objetivo</div><div class="plan-kpi-v">${fmtUSDPlan(p.ticket)}</div>
+      <div style="font-size:11px;color:${color}">${t && t.n ? `Reservas ${anio}: ${fmtUSDPlan(t.prom)} promedio (${t.n}) · ${pct}%` : `Sin reservas ${anio} todavía`}</div></div>`;
+  }
+  const metaHTML = p.meta ? `<div class="plan-kpi" style="flex:2"><div class="plan-kpi-l">Meta personal</div><div style="font-size:13px;font-weight:600;margin-top:4px">${planEsc(p.meta)}</div></div>` : '';
+  const acciones = (p.acciones||[]).map((a,i)=>`
+    <div class="plan-accion ${a.ok?'done':''}">
+      <input type="checkbox" ${a.ok?'checked':''} ${opts.editable?`onchange="toggleAccionPlan('${planEsc(asesor)}',${anio},${i},this.checked)"`:'disabled'}>
+      <div><b>${i+1}. ${planEsc(a.t)}</b>${a.d?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${planEsc(a.d)}</div>`:''}</div>
+    </div>`).join('');
+  const sistema = (p.sistema||[]).map(x=>`
+    <div class="plan-sis"><div class="plan-sis-n">${Number(x.n)||0}</div><div><div style="font-weight:700;font-size:12px">${planEsc(x.t)}</div>${x.d?`<div style="font-size:10.5px;color:var(--text3)">${planEsc(x.d)}</div>`:''}</div></div>`).join('');
+  const notas = (p.notas||[]).length ? `<div style="margin-top:12px;font-size:11px;color:var(--text3)">${p.notas.map(n=>'• '+planEsc(n)).join('<br>')}</div>` : '';
+  return `<div class="plan-anual-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gold2)">Plan ${anio}${opts.editable?' · '+planEsc(asesor):''}</div>${btnEditar}
+    </div>
+    ${(metaHTML||ticketHTML)?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${metaHTML}${ticketHTML}</div>`:''}
+    <div class="plan-grid">
+      ${acciones?`<div><div class="plan-sub">Plan de acción</div>${acciones}</div>`:''}
+      ${sistema?`<div><div class="plan-sub">Sistema diario · ${totalDia} contactos por día</div>${sistema}
+        <div style="font-size:10.5px;color:var(--text3);margin-top:6px">${totalDia} contactos × 20 días hábiles = ${totalDia*20} contactos por mes</div></div>`:''}
+    </div>
+    ${notas}
+  </div>`;
+}
+
+// Solo en index.html: edición del plan (Martina).
+let _planEditando = null;
+function renderPlanAnualSeguimiento(vendedor, anio){
+  const el = document.getElementById('seg-plan-anual'); if(!el) return;
+  const ticket = ticketReservasPlan(operaciones.filter(o=>normAgente(o.agente)===normAgente(vendedor)), anio, o=>mesAnioReservaOp(o).anio);
+  el.innerHTML = renderPlanAnualHTML(vendedor, anio, {editable:true, ticket});
+}
+function abrirEditorPlan(asesor, anio){
+  _planEditando = {asesor, anio};
+  const p = getPlanAnual(asesor, anio) || {};
+  document.getElementById('plan-m-title').textContent = `Plan ${anio} — ${asesor}`;
+  document.getElementById('plan-m-meta').value = p.meta||'';
+  document.getElementById('plan-m-ticket').value = p.ticket||'';
+  document.getElementById('plan-m-acciones').value = (p.acciones||[]).map(a=>a.t+(a.d?' — '+a.d:'')).join('\n');
+  document.getElementById('plan-m-sistema').value = (p.sistema||[]).map(x=>[x.n,x.t,x.d].filter(v=>v!==undefined&&v!=='').join(' | ')).join('\n');
+  document.getElementById('plan-m-notas').value = (p.notas||[]).join('\n');
+  openModal('modalPlanAnual');
+}
+async function guardarPlanAnual(asesor, anio, plan){
+  planesAnuales[asesor+'|'+anio] = plan;
+  await dbGuardarMemoria('plan_anual|'+asesor+'|'+anio, plan);
+}
+async function guardarPlanModal(){
+  if(!_planEditando) return;
+  const {asesor, anio} = _planEditando;
+  const prev = getPlanAnual(asesor, anio) || {};
+  const lineas = id => document.getElementById(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const acciones = lineas('plan-m-acciones').map(l=>{
+    const [t, ...resto] = l.split(' — ');
+    const previa = (prev.acciones||[]).find(a=>a.t===t.trim());
+    return {t:t.trim(), d:resto.join(' — ').trim(), ok: previa ? !!previa.ok : false};
+  });
+  const sistema = lineas('plan-m-sistema').map(l=>{
+    const [n,t,d] = l.split('|').map(x=>(x||'').trim());
+    return {n: parseInt(n)||0, t: t||'', d: d||''};
+  });
+  const plan = {meta: document.getElementById('plan-m-meta').value.trim(), ticket: parseFloat(document.getElementById('plan-m-ticket').value)||0,
+    acciones, sistema, notas: lineas('plan-m-notas')};
+  closeModal('modalPlanAnual');
+  await guardarPlanAnual(asesor, anio, plan);
+  renderPlanAnualSeguimiento(asesor, anio);
+  showToast('✅ Plan guardado');
+}
+async function toggleAccionPlan(asesor, anio, idx, ok){
+  const p = getPlanAnual(asesor, anio); if(!p || !p.acciones[idx]) return;
+  p.acciones[idx].ok = ok;
+  await guardarPlanAnual(asesor, anio, p);
+  renderPlanAnualSeguimiento(asesor, anio);
 }
 
 function analizarConversion(vendedor, getMd, allM, obj){

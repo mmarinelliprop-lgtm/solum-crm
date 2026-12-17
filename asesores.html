@@ -169,6 +169,19 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
   .tab-btn{flex:1 1 48%;padding:10px 6px;font-size:11.5px;white-space:normal;}
   button, .btn, select, .filter-select, .inp{min-height:38px;}
 }
+
+/* Plan del año por asesor */
+.plan-anual-card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;margin-bottom:18px}
+.plan-kpi{flex:1;min-width:180px;background:rgba(var(--w),0.04);border-radius:10px;padding:10px 12px}
+.plan-kpi-l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+.plan-kpi-v{font-size:18px;font-weight:800;margin:2px 0}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.plan-sub{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:6px}
+.plan-accion{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(var(--w),0.05);font-size:12.5px}
+.plan-accion.done b{text-decoration:line-through;opacity:.6}
+.plan-accion input{margin-top:3px}
+.plan-sis{display:flex;gap:10px;align-items:center;padding:5px 0}
+.plan-sis-n{min-width:30px;height:30px;border-radius:8px;background:rgba(var(--w),0.07);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -214,6 +227,7 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
       </select>
     </div>
     <div id="ficha-personal-wrap"></div>
+    <div id="plan-anual-wrap"></div>
     <div id="pep-banner"></div>
     <div class="card-title" style="padding-left:2px">Cómo vas este mes</div>
     <div class="metric-grid" id="kpi-wrap" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:18px"></div>
@@ -772,9 +786,10 @@ function normFechaOp(f){
 }
 
 async function cargarTodo(){
-  const [semRows, accRows, clienteRows, captRows, busqRows, opRows, segRows] = await Promise.all([
-    dbLeer('seguimiento_semanal'), dbLeer('seguimiento_acciones'), dbLeer('clientes'), dbLeer('captaciones'), dbLeer('busquedas'), dbLeer('operaciones'), dbLeer('seguimiento')
+  const [semRows, accRows, clienteRows, captRows, busqRows, opRows, segRows, memRows] = await Promise.all([
+    dbLeer('seguimiento_semanal'), dbLeer('seguimiento_acciones'), dbLeer('clientes'), dbLeer('captaciones'), dbLeer('busquedas'), dbLeer('operaciones'), dbLeer('seguimiento'), dbLeer('MEMORIA')
   ]);
+  cargarPlanesDesdeMemoria(memRows);
 
   if(semRows.length>1) semRows.slice(1).forEach(r=>{
     const vendedor=r[1], mes=parseInt(r[2]), semIdx=parseInt(r[3]), key=r[4], val=parseFloat(r[5])||0;
@@ -997,7 +1012,76 @@ function miniTileHTML(label, val, objetivo, color){
 // Ficha personal — el mismo tablero financiero que ve Martina al abrir la ficha "para imprimir"
 // de cada vendedor en index.html: facturación acumulada vs. objetivo/premio de viaje, por cobrar,
 // mes en curso y acumulado anual.
+// ═══════════════════════════════════════════════
+// PLAN DEL AÑO POR ASESOR (meta personal, ticket, plan de acción, sistema diario de contactos)
+// Se guarda en la hoja MEMORIA con clave "plan_anual|<asesor>|<año>" y el plan como JSON.
+// Cada cambio agrega una fila nueva; al leer, gana la última. Mismo código en index.html y asesores.html.
+// ═══════════════════════════════════════════════
+let planesAnuales = {}; // {"Manu|2027": {...}}
+function cargarPlanesDesdeMemoria(rows){
+  planesAnuales = {};
+  (rows||[]).slice(1).forEach(r=>{
+    const clave = String(r[1]||'');
+    if(!clave.startsWith('plan_anual|')) return;
+    try{ planesAnuales[clave.slice('plan_anual|'.length)] = JSON.parse(r[2]); }catch(e){}
+  });
+}
+function getPlanAnual(asesor, anio){ return planesAnuales[asesor+'|'+anio] || null; }
+function planEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtUSDPlan(n){ return 'USD '+Math.round(Number(n)||0).toLocaleString('es-AR'); }
+// Ticket promedio de las reservas del año (sin caídas), para controlar contra el ticket objetivo.
+function ticketReservasPlan(ops, anio, anioDeOp){
+  const lista = (ops||[]).filter(o=>o.estado!=='Caída' && (Number(o.precio)||0)>0 && anioDeOp(o)===anio);
+  return {n:lista.length, prom: lista.length ? lista.reduce((s,o)=>s+(Number(o.precio)||0),0)/lista.length : 0};
+}
+// asesor/anio: a quién pertenece. opts.editable: muestra botón editar y permite tildar acciones.
+// opts.ticket: {n, prom} de las reservas del año.
+function renderPlanAnualHTML(asesor, anio, opts){
+  opts = opts || {};
+  const p = getPlanAnual(asesor, anio);
+  const btnEditar = opts.editable ? `<button class="btn btn-outline btn-sm" onclick="abrirEditorPlan('${planEsc(asesor)}',${anio})">${p?'Editar plan':'+ Cargar plan '+anio}</button>` : '';
+  if(!p) return opts.editable ? `<div class="plan-anual-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text3)">Sin plan ${anio} cargado para ${planEsc(asesor)}.</span>${btnEditar}</div>` : '';
+  const totalDia = (p.sistema||[]).reduce((s,x)=>s+(Number(x.n)||0),0);
+  const t = opts.ticket;
+  let ticketHTML = '';
+  if(p.ticket){
+    const pct = t && t.n ? Math.round(t.prom/p.ticket*100) : null;
+    const color = pct===null ? 'var(--text3)' : pct>=100 ? 'var(--green)' : pct>=90 ? 'var(--amber)' : 'var(--red)';
+    ticketHTML = `<div class="plan-kpi"><div class="plan-kpi-l">Ticket objetivo</div><div class="plan-kpi-v">${fmtUSDPlan(p.ticket)}</div>
+      <div style="font-size:11px;color:${color}">${t && t.n ? `Reservas ${anio}: ${fmtUSDPlan(t.prom)} promedio (${t.n}) · ${pct}%` : `Sin reservas ${anio} todavía`}</div></div>`;
+  }
+  const metaHTML = p.meta ? `<div class="plan-kpi" style="flex:2"><div class="plan-kpi-l">Meta personal</div><div style="font-size:13px;font-weight:600;margin-top:4px">${planEsc(p.meta)}</div></div>` : '';
+  const acciones = (p.acciones||[]).map((a,i)=>`
+    <div class="plan-accion ${a.ok?'done':''}">
+      <input type="checkbox" ${a.ok?'checked':''} ${opts.editable?`onchange="toggleAccionPlan('${planEsc(asesor)}',${anio},${i},this.checked)"`:'disabled'}>
+      <div><b>${i+1}. ${planEsc(a.t)}</b>${a.d?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${planEsc(a.d)}</div>`:''}</div>
+    </div>`).join('');
+  const sistema = (p.sistema||[]).map(x=>`
+    <div class="plan-sis"><div class="plan-sis-n">${Number(x.n)||0}</div><div><div style="font-weight:700;font-size:12px">${planEsc(x.t)}</div>${x.d?`<div style="font-size:10.5px;color:var(--text3)">${planEsc(x.d)}</div>`:''}</div></div>`).join('');
+  const notas = (p.notas||[]).length ? `<div style="margin-top:12px;font-size:11px;color:var(--text3)">${p.notas.map(n=>'• '+planEsc(n)).join('<br>')}</div>` : '';
+  return `<div class="plan-anual-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gold2)">Plan ${anio}${opts.editable?' · '+planEsc(asesor):''}</div>${btnEditar}
+    </div>
+    ${(metaHTML||ticketHTML)?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${metaHTML}${ticketHTML}</div>`:''}
+    <div class="plan-grid">
+      ${acciones?`<div><div class="plan-sub">Plan de acción</div>${acciones}</div>`:''}
+      ${sistema?`<div><div class="plan-sub">Sistema diario · ${totalDia} contactos por día</div>${sistema}
+        <div style="font-size:10.5px;color:var(--text3);margin-top:6px">${totalDia} contactos × 20 días hábiles = ${totalDia*20} contactos por mes</div></div>`:''}
+    </div>
+    ${notas}
+  </div>`;
+}
+
+// En asesores.html el plan se ve, no se edita (lo carga Martina desde Seguimiento).
+function renderPlanAnualAsesor(){
+  const el = document.getElementById('plan-anual-wrap'); if(!el) return;
+  const anio = anioFichaSeleccionado();
+  const ticket = ticketReservasPlan(operacionesPropias, anio, o=>o.anioReserva);
+  el.innerHTML = renderPlanAnualHTML(sesionActiva, anio, {editable:false, ticket});
+}
 function renderFichaPersonal(){
+  renderPlanAnualAsesor();
   const el = document.getElementById('ficha-personal-wrap'); if(!el) return;
   const anio = anioFichaSeleccionado();
   const mesActual = new Date().getMonth()+1;
