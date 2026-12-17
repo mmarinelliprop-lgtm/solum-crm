@@ -6033,7 +6033,8 @@ function renderAnalisisEquipo(analisis){
 let planesAnuales = {}; // {"Manu|2027": {...}}
 function cargarPlanesDesdeMemoria(rows){
   planesAnuales = {};
-  (rows||[]).slice(1).forEach(r=>{
+  // Sin slice(1): la hoja MEMORIA no tiene encabezado, y el filtro por clave ya descarta lo que no es un plan.
+  (rows||[]).forEach(r=>{
     const clave = String(r[1]||'');
     if(!clave.startsWith('plan_anual|')) return;
     try{ planesAnuales[clave.slice('plan_anual|'.length)] = JSON.parse(r[2]); }catch(e){}
