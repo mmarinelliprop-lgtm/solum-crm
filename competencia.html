@@ -726,6 +726,14 @@ function esNueva(c){ return !!c.fechaCarga && c.fechaCarga >= martesReferencia()
 function badgeNueva(c){ return esNueva(c) ? '<span class="nueva-badge">NUEVA</span>' : ''; }
 function uid(){return 'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);}
 function normTxt(t){ return (t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+function normFechaIso(f){
+  if(!f) return '';
+  const s = String(f).trim();
+  if(!s) return '';
+  if(s.includes('T')){ const d = new Date(s); return isNaN(d.getTime()) ? '' : d.toISOString().slice(0,10); }
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : s;
+}
 
 // ── Filas para Sheets (mismo formato genérico {tipo,accion,fila/id} que el resto de SOLUMITOS) ──
 function filaCaptacion(c){
@@ -772,22 +780,22 @@ async function cargarDatos(){
   const [capRows, agRows, coRows] = await Promise.all([
     dbLeer('competencia_captaciones'), dbLeer('competencia_asesores'), dbLeer('competencia_compromisos')
   ]);
-  captaciones = (capRows||[]).slice(1).filter(r=>r[0] && r[1]===COMPETENCIA_ID).map(r=>{
+  captaciones = (capRows||[]).filter(r=>r[0] && r[1]===COMPETENCIA_ID).map(r=>{
     idsCaptacionesEnSheet.add(r[0]);
     return {
       id:r[0], agente:r[2], direccion:r[3]||'', tipo:r[4]||'', zona:r[5]||'',
       precio: r[6]!==''&&r[6]!=null ? Number(r[6]) : null,
       dormitorios: r[7]!==''&&r[7]!=null ? Number(r[7]) : null,
-      fechaInicio:r[8]||'', fechaPublicacion:r[9]||'',
+      fechaInicio:normFechaIso(r[8]), fechaPublicacion:normFechaIso(r[9]),
       etapasCompletadas: (r[10]||'').split(',').filter(Boolean),
       desvio: r[11]===true||r[11]==='true', descartada: r[12]===true||r[12]==='true',
-      fechaDescarte:r[13]||'', fechaCarga:r[14]||'', origen:r[15]||'manual',
+      fechaDescarte:normFechaIso(r[13]), fechaCarga:normFechaIso(r[14]), origen:r[15]||'manual',
       eliminada: r[16]===true||r[16]==='true'
     };
   }).filter(c=>!c.eliminada);
 
   objetivosPersonales = {};
-  (agRows||[]).slice(1).filter(r=>r[0] && r[1]===COMPETENCIA_ID).forEach(r=>{
+  (agRows||[]).filter(r=>r[0] && r[1]===COMPETENCIA_ID).forEach(r=>{
     idsAsesoresEnSheet.add(r[0]);
     objetivosPersonales[r[2]] = Number(r[4])||OBJETIVO_IMPUESTO;
   });
@@ -795,11 +803,11 @@ async function cargarDatos(){
 
   compromisosSemanales = {};
   AGENTES.forEach(a=> compromisosSemanales[a] = []);
-  (coRows||[]).slice(1).filter(r=>r[0] && r[1]===COMPETENCIA_ID).forEach(r=>{
+  (coRows||[]).filter(r=>r[0] && r[1]===COMPETENCIA_ID).forEach(r=>{
     idsCompromisosEnSheet.add(r[0]);
     const agente = r[2];
     if(!compromisosSemanales[agente]) compromisosSemanales[agente] = [];
-    compromisosSemanales[agente].push({id:r[0], objetivo:r[3]||'', acciones:r[4]||'', estado:r[5]||'sin_marcar', fecha:r[6]||''});
+    compromisosSemanales[agente].push({id:r[0], objetivo:r[3]||'', acciones:r[4]||'', estado:r[5]||'sin_marcar', fecha:normFechaIso(r[6])});
   });
 
   // Semilla: si todavía no hay ninguna captación cargada en la hoja, se cargan las 24 reales de
@@ -1707,7 +1715,7 @@ document.getElementById('btnGenerarAnalisis').addEventListener('click', async ()
   }).length;
 
   let snapshotPrev = null;
-  try{ const rows = await dbLeer('competencia_analisis'); const r = (rows||[]).slice(1).find(x=>x[0]===COMPETENCIA_ID+'_snapshot'); if(r) snapshotPrev = {fecha:r[2], total:Number(r[3]), publicadas:Number(r[4])}; }catch(e){}
+  try{ const rows = await dbLeer('competencia_analisis'); const r = (rows||[]).find(x=>x[0]===COMPETENCIA_ID+'_snapshot'); if(r) snapshotPrev = {fecha:r[2], total:Number(r[3]), publicadas:Number(r[4])}; }catch(e){}
   const totalActual = captaciones.length, publicadasActual = captaciones.filter(isPublicada).length;
   let comparacionSemana;
   if(snapshotPrev){
