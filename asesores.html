@@ -211,6 +211,7 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
   </div>
   <div class="tabs">
     <button class="tab-btn active" id="tab-semana-btn" onclick="switchTab('semana')">📅 Mi semana</button>
+    <button class="tab-btn" id="tab-cont-btn" onclick="switchTab('cont')">📞 Contactos diarios</button>
     <button class="tab-btn" id="tab-capt-btn" onclick="switchTab('capt')">📋 Mis captaciones</button>
     <button class="tab-btn" id="tab-busq-btn" onclick="switchTab('busq')">🔎 Mis búsquedas</button>
     <button class="tab-btn" id="tab-ops-btn" onclick="switchTab('ops')">📸 Mis operaciones</button>
@@ -227,7 +228,6 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
       </select>
     </div>
     <div id="ficha-personal-wrap"></div>
-    <div id="contactos-dia-wrap"></div>
     <div id="plan-anual-wrap"></div>
     <div id="pep-banner"></div>
     <div class="card-title" style="padding-left:2px">Cómo vas este mes</div>
@@ -285,6 +285,10 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:var(--b
       <button class="btn btn-gold" style="margin-top:10px" onclick="crearBusquedaAsesor()">Agregar búsqueda</button>
     </div>
     <div id="busq-wrap"></div>
+  </div>
+
+  <div class="content hidden" id="content-cont">
+    <div id="contactos-dia-wrap"></div>
   </div>
 
   <div class="content hidden" id="content-ops">
@@ -670,7 +674,7 @@ async function entrarApp(){
 }
 
 function switchTab(tab){
-  ['semana','capt','busq','ops'].forEach(t=>{
+  ['semana','cont','capt','busq','ops'].forEach(t=>{
     document.getElementById('tab-'+t+'-btn').classList.toggle('active', t===tab);
     document.getElementById('content-'+t).classList.toggle('hidden', t!==tab);
   });
@@ -933,7 +937,8 @@ function getSemanasMes(anio, mes){
     semanas.push({
       lunes: inicio.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}),
       viernes: fin.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}),
-      lunesLabel: DIAS[inicio.getDay()], viernesLabel: DIAS[fin.getDay()]
+      lunesLabel: DIAS[inicio.getDay()], viernesLabel: DIAS[fin.getDay()],
+      isoInicio: isoFechaLocal(inicio), isoFin: isoFechaLocal(fin)
     });
   }
   const diaSemanaInicio = dia.getDay();
@@ -955,6 +960,31 @@ function getSemanasMes(anio, mes){
   return semanas;
 }
 // Consultas usa el objetivo de ATENDIDAS (ca), no generadas — se dejó de trackear "generadas" en el semanal.
+// Métricas del semanal que se autocompletan con los contactos diarios (hoja "contactos") de esa semana.
+const SEM_AUTO_DESDE_CONTACTOS = {p:'Prospección', ca:'Consulta nueva'};
+function contactosEnRango(rubro, isoIni, isoFin){
+  return contactosRegistros.filter(c=>c.asesor===sesionActiva && c.rubro===rubro && c.fecha>=isoIni && c.fecha<=isoFin).length;
+}
+// Si hay contactos cargados en la semana, el valor semanal se completa con ese conteo y se guarda,
+// para que el mensual y la app de Martina lo tomen como siempre. Nunca baja un valor ya cargado a mano
+// (ej. semanas anteriores a empezar a cargar contactos): solo sube si los contactos suman más.
+function sincronizarSemanaConContactos(mes, anio, semanas){
+  let cambio = false;
+  semanas.forEach((sem,i)=>{
+    Object.entries(SEM_AUTO_DESDE_CONTACTOS).forEach(([key,rubro])=>{
+      const n = contactosEnRango(rubro, sem.isoInicio, sem.isoFin);
+      if(!n) return;
+      const actual = segData[mes]?.semanas?.[i]?.vals?.[key];
+      if(actual!==undefined && actual!==null && actual!=='' && Number(actual)>=n) return;
+      if(!segData[mes]) segData[mes]={semanas:[]};
+      while(segData[mes].semanas.length<=i) segData[mes].semanas.push({fecha:'',vals:{}});
+      segData[mes].semanas[i].vals[key] = n;
+      dbGuardar('seguimiento_semanal', [Date.now(), sesionActiva, mes, i, key, n, anio]);
+      cambio = true;
+    });
+  });
+  if(cambio){ actualizarMensualPropia(mes); }
+}
 const SEM_METRICAS = [
   {label:'Prospección', key:'p'}, {label:'Entrevistas captación', key:'ec'}, {label:'ACM', key:'acm'},
   {label:'Promo', key:'pr'}, {label:'Consultas', key:'ca'}, {label:'Muestras', key:'m'}
@@ -1114,7 +1144,7 @@ function resumenContactosHTML(asesor, plan, fechaRef, conDetalle){
         <span style="flex:1"><b>${planEsc(c.contacto)}</b>${c.accion?' — '+planEsc(c.accion):''}</span></div>`).join('')}</div>` : '';
   }
   return `<div style="margin-top:10px">
-    <div class="plan-sub">Contactos cargados · semana actual${objDia?' (objetivo '+objDia+' por día)':''}</div>
+    <div class="plan-sub">Contactos cargados · semana del ${String(lunes.getDate()).padStart(2,'0')}/${String(lunes.getMonth()+1).padStart(2,'0')}${objDia?' (objetivo '+objDia+' por día)':''}</div>
     <div style="display:flex;gap:6px">${celdas}</div>
     <div style="font-size:11.5px;margin-top:8px">Mes: <b style="color:${colorMes}">${totMes}${objMes?' de '+objMes:''}</b>${objMes?' ('+pct+'%, '+habiles+' días hábiles)':''}</div>
     <div style="font-size:10.5px;color:var(--text3);margin-top:3px">${porTipo}</div>
@@ -1218,6 +1248,7 @@ async function agregarContactoDia(){
   contactosRegistros.push({fecha:iso, asesor:sesionActiva, rubro, contacto, accion, tipo:fila[7], estado:fila[8], id});
   renderContactosDia();
   renderPlanAnualAsesor();
+  renderSemana();
   const sel = document.getElementById('cont-rubro'); if(sel) sel.value = rubro; // deja el rubro elegido para cargar varios seguidos
   document.getElementById('cont-nombre')?.focus();
   await dbGuardar('contactos', fila);
@@ -1364,6 +1395,7 @@ function renderSemana(){
   const mes = parseInt(document.getElementById('sem-mes-sel').value);
   const anio = anioFichaSeleccionado();
   const semanas = getSemanasMes(anio, mes);
+  sincronizarSemanaConContactos(mes, anio, semanas);
   const semData = segData[mes]?.semanas || [];
   const obj = objVendedorMes(mes);
   const diasMes = diasHabilesMes(anio, mes);
@@ -1392,10 +1424,12 @@ function renderSemana(){
           const o = objSemana[key]||0;
           const v = vals[key];
           const cumple = v!==undefined && v!==null && v!=='' && parseFloat(v)>=o;
+          const nCont = SEM_AUTO_DESDE_CONTACTOS[key] ? contactosEnRango(SEM_AUTO_DESDE_CONTACTOS[key], sem.isoInicio, sem.isoFin) : 0;
+          const auto = nCont > 0 && Number(v)===nCont; // el valor sale de los contactos (si quedó un valor a mano mayor, sigue editable)
           return `
           <div class="metric-tile">
-            <label>${label} <span style="color:var(--text3)">(obj ${o})</span></label>
-            <input type="number" value="${v??''}" placeholder="0" style="${v!==undefined&&v!==null&&v!==''?('color:'+(cumple?'var(--green)':'var(--red)')):''}"
+            <label>${label} <span style="color:var(--text3)">(obj ${o})</span>${nCont>0?` <span style="color:var(--gold2)" title="Contactos diarios cargados en esta semana">· ${auto?'auto':nCont+' en contactos'}</span>`:''}</label>
+            <input type="number" value="${v??''}" placeholder="0" ${auto?'readonly title="Se completa con los contactos diarios. Para cambiarlo, cargá o corregí contactos."':''} style="${v!==undefined&&v!==null&&v!==''?('color:'+(cumple?'var(--green)':'var(--red)')):''}${auto?';opacity:.85;cursor:default':''}"
               onchange="guardarMetricaSemana(${mes},${i},'${key}',this.value)">
           </div>`;
         }).join('')}

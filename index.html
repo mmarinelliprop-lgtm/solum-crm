@@ -1360,6 +1360,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
     <div class="filters">
       <button class="btn btn-outline btn-sm" id="btn-vista-ind" onclick="switchSegVista('tabla')" style="border-color:var(--gold);color:var(--gold2)">Tabla anual</button>
       <button class="btn btn-outline btn-sm" id="btn-vista-cal" onclick="switchSegVista('calendario')">Calendario semanal</button>
+      <button class="btn btn-outline btn-sm" id="btn-vista-cont" onclick="switchSegVista('contactos')">Contactos diarios</button>
       <select class="filter-select" id="seg-vendedor-sel" onchange="verificarPendientesAntesDe(()=>{segVendedorActivo=this.value;renderSeguimiento();renderCalendarioSemanal();})">
         <option value="Martina">Martina</option>
         <option value="Marce">Marce</option>
@@ -1420,6 +1421,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold);}
   </div>
 
   <!-- Vista: Calendario semanal -->
+  <div id="seg-vista-contactos" style="display:none"></div>
   <div id="seg-vista-calendario" style="display:none">
     <div class="filters" style="margin-bottom:16px">
       <select class="filter-select" id="seg-cal-mes" onchange="renderCalendarioSemanal()">
@@ -5179,6 +5181,9 @@ function switchSegVista(vista){
   document.getElementById('btn-vista-cal').style.cssText = vista==='calendario'?'border-color:var(--gold);color:var(--gold2)':'';
   document.getElementById('seg-vista-tabla').style.display = vista==='tabla'?'block':'none';
   document.getElementById('seg-vista-calendario').style.display = vista==='calendario'?'block':'none';
+  document.getElementById('btn-vista-cont').style.cssText = vista==='contactos'?'border-color:var(--gold);color:var(--gold2)':'';
+  document.getElementById('seg-vista-contactos').style.display = vista==='contactos'?'block':'none';
+  if(vista==='contactos') renderContactosSeguimiento();
   if(vista==='tabla') renderSeguimiento();
   if(vista==='calendario'){
     const calMesEl = document.getElementById('seg-cal-mes');
@@ -6126,7 +6131,7 @@ function resumenContactosHTML(asesor, plan, fechaRef, conDetalle){
         <span style="flex:1"><b>${planEsc(c.contacto)}</b>${c.accion?' — '+planEsc(c.accion):''}</span></div>`).join('')}</div>` : '';
   }
   return `<div style="margin-top:10px">
-    <div class="plan-sub">Contactos cargados · semana actual${objDia?' (objetivo '+objDia+' por día)':''}</div>
+    <div class="plan-sub">Contactos cargados · semana del ${String(lunes.getDate()).padStart(2,'0')}/${String(lunes.getMonth()+1).padStart(2,'0')}${objDia?' (objetivo '+objDia+' por día)':''}</div>
     <div style="display:flex;gap:6px">${celdas}</div>
     <div style="font-size:11.5px;margin-top:8px">Mes: <b style="color:${colorMes}">${totMes}${objMes?' de '+objMes:''}</b>${objMes?' ('+pct+'%, '+habiles+' días hábiles)':''}</div>
     <div style="font-size:10.5px;color:var(--text3);margin-top:3px">${porTipo}</div>
@@ -6184,8 +6189,24 @@ let _planEditando = null;
 function renderPlanAnualSeguimiento(vendedor, anio){
   const el = document.getElementById('seg-plan-anual'); if(!el) return;
   const ticket = ticketReservasPlan(operaciones.filter(o=>normAgente(o.agente)===normAgente(vendedor)), anio, o=>mesAnioReservaOp(o).anio);
-  el.innerHTML = renderPlanAnualHTML(vendedor, anio, {editable:true, ticket})
-    + `<div class="plan-anual-card"><div style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gold2)">Contactos diarios · ${planEsc(vendedor)}</div>${resumenContactosHTML(vendedor, getPlanAnual(vendedor, anio), null, true)}</div>`;
+  el.innerHTML = renderPlanAnualHTML(vendedor, anio, {editable:true, ticket});
+  if(segVista==='contactos') renderContactosSeguimiento();
+}
+// Pestaña "Contactos diarios" del seguimiento del asesor: semana, mes por rubro y detalle (hoja "contactos").
+let _contSegRef = null; // fecha de referencia (aaaa-mm-dd) para elegir la semana; por defecto hoy
+function renderContactosSeguimiento(){
+  const el = document.getElementById('seg-vista-contactos'); if(!el) return;
+  const vendedor = segVendedorActivo || 'Martina';
+  const anio = parseInt(document.getElementById('seg-anio-sel')?.value) || new Date().getFullYear();
+  const iso = _contSegRef || isoFechaLocal(new Date());
+  const [y,m,d] = iso.split('-').map(Number);
+  el.innerHTML = `<div class="plan-anual-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gold2)">Contactos diarios · ${planEsc(vendedor)}</div>
+      <input class="filter-select" type="date" value="${iso}" onchange="_contSegRef=this.value||null;renderContactosSeguimiento()" title="Elegí un día para ver su semana">
+    </div>
+    ${resumenContactosHTML(vendedor, getPlanAnual(vendedor, anio), new Date(y, m-1, d), true)}
+  </div>`;
 }
 function abrirEditorPlan(asesor, anio){
   _planEditando = {asesor, anio};
