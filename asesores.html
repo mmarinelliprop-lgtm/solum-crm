@@ -827,13 +827,12 @@ async function cargarTodo(){
     const porId={};
     const todasPorId={};
     captRows.slice(1).forEach(r=>{
-      const [id,clienteId,agente,direccion,tipo,zona,precioUSD,dormitorios,fechaInicio,fechaPublicacion,prelisting,acm,documentacion,fotos,publicacion,estado,fechaCierre,motivoCierre,exclusiva]=r;
+      const [id,clienteId,agente,direccion,tipo,zona,precioUSD,dormitorios,fechaInicio,fechaPublicacion,prelisting,acm,documentacion,fotos,publicacion,estado,fechaCierre,motivoCierre]=r;
       if(!id) return;
-      // dormitorios y exclusiva se leen para no perderlos al volver a guardar la captación desde acá
+      // dormitorios se lee para no perderlo (guardarlo en 0) al volver a guardar la captación desde acá
       const c = {id,clienteId,agente,direccion,tipo,zona,precioUSD:parseFloat(precioUSD)||0,dormitorios:parseInt(dormitorios)||0,fechaInicio,fechaPublicacion,
         prelisting:prelisting===true||prelisting==='true', acm:acm===true||acm==='true', documentacion:documentacion===true||documentacion==='true',
-        fotos:fotos===true||fotos==='true', publicacion:publicacion===true||publicacion==='true', estado:estado||'activa', fechaCierre, motivoCierre,
-        exclusiva:exclusiva===true||exclusiva==='true'};
+        fotos:fotos===true||fotos==='true', publicacion:publicacion===true||publicacion==='true', estado:estado||'activa', fechaCierre, motivoCierre};
       todasPorId[id] = c;
       if(agente===sesionActiva) porId[id] = c;
     });
@@ -1234,7 +1233,7 @@ function filaCliente(c){ return [c.id, c.nombre||'', c.cuit||'', c.mail||'', c.t
 function filaCaptacion(c){
   return [c.id, c.clienteId, c.agente||'', c.direccion||'', c.tipo||'', c.zona||'', c.precioUSD||0, c.dormitorios||0,
     c.fechaInicio||'', c.fechaPublicacion||'', !!c.prelisting, !!c.acm, !!c.documentacion, !!c.fotos, !!c.publicacion,
-    c.estado||'activa', c.fechaCierre||'', c.motivoCierre||'', !!c.exclusiva];
+    c.estado||'activa', c.fechaCierre||'', c.motivoCierre||''];
 }
 function filaBusqueda(b){
   // Columnas 1-12 iguales a index.html. 13-16 son nuevas (tipo/zona/precioUSD/dormitorios) para poder
@@ -1285,13 +1284,6 @@ function crearCaptacionAsesor(){
   initFormNuevaCaptacion();
   renderCaptaciones();
   showToast('Captación agregada');
-}
-// Marca/desmarca la captación como exclusiva (cuenta en "Exclusividades" del seguimiento).
-function toggleExclusivaCaptacion(capId){
-  const cap = captaciones.find(x=>x.id===capId); if(!cap) return;
-  cap.exclusiva = !cap.exclusiva;
-  dbGuardar('captaciones', filaCaptacion(cap));
-  renderCaptaciones();
 }
 // Al marcar/desmarcar una etapa de una captación. Las etapas simples (prelisting, acm, documentación,
 // fotos) son un toggle sin datos. "publicación" sí pide una fecha, por lo que usa un modal corto.
@@ -1471,7 +1463,6 @@ function captCardHTML(cap){
     </div>
     <div style="display:flex;gap:4px;margin-top:10px;flex-wrap:wrap">
       ${FC_ETAPAS.map(([k,l])=>`<span class="chip ${cap[k]?'on':''}" onclick="toggleEtapaCaptacion('${cap.id}','${k}')">${l}</span>${k==='publicacion'&&cap.publicacion&&cap.fechaPublicacion?`<span style="font-size:10px;color:var(--text3);align-self:center">${normFechaOp(cap.fechaPublicacion)}</span>`:''}`).join('')}
-      <span class="chip ${cap.exclusiva?'on':''}" onclick="toggleExclusivaCaptacion('${cap.id}')" title="Marcá si la captación es con exclusividad">Exclusiva</span>
     </div>
     ${cap.publicacion ? `
     <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
