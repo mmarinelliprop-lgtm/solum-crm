@@ -641,16 +641,21 @@ function renderAlertas(){
     </div>`}`;
 }
 
-function guardarFechaAlerta(id){
+async function guardarFechaAlerta(id){
   const op = operaciones.find(o=>String(o.id)===String(id));
   if(!op) return;
   const fechaAnterior = op.fechaEsc;
+  const mesAnterior = op.mes, anioAnterior = op.anio;
   const nuevaFecha = document.getElementById('fecha-'+id).value.trim();
   if(!nuevaFecha) return;
   op.fechaEsc = nuevaFecha;
   const fNueva = parseFecha(nuevaFecha);
   if(fNueva){ op.mes = fNueva.getMonth()+1; op.anio = fNueva.getFullYear(); }
-  guardarFila(op);
+  const ok = await guardarFila(op);
+  if(!ok){
+    op.fechaEsc = fechaAnterior; op.mes = mesAnterior; op.anio = anioAnterior;
+    return;
+  }
   registrarAccion(op, 'Prórroga', `Fecha de cobro cambiada de ${fechaAnterior} a ${nuevaFecha}`);
   showToast('✅ Fecha actualizada');
   renderAlertas(); renderTabla();
@@ -896,12 +901,16 @@ function renderRendicion(){
     tarjeta('📤 Por rendir a Martu', pendMartu, montoMartu, 'completa', '--green');
 }
 
-function marcarRendida(id, siguienteEstado){
+async function marcarRendida(id, siguienteEstado){
   const op = operaciones.find(o=>String(o.id)===String(id));
   if(!op) return;
   const etapaAnterior = op.rendicion;
   op.rendicion = siguienteEstado;
-  guardarFila(op);
+  const ok = await guardarFila(op);
+  if(!ok){
+    op.rendicion = etapaAnterior;
+    return;
+  }
   registrarAccion(op, 'Rendición', `Pasó de "${etapaAnterior}" a "${siguienteEstado}"`);
   showToast('✅ Marcada como rendida');
   renderRendicion();
