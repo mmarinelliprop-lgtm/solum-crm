@@ -599,6 +599,7 @@ function renderAlertas(){
                   <button class="btn" style="background:var(--card3);color:var(--text2)" onclick="guardarFechaAlerta('${o.id}')">Guardar</button>
                   <button class="btn btn-prorroga" onclick="prorrogar('${o.id}')">Prorrogar</button>
                   <button class="btn btn-cobrado" onclick="abrirModalPlanilla('${o.id}')">Planilla</button>
+                  <button class="btn" style="background:var(--card2);color:var(--red);border:1px solid rgba(255,77,151,0.3)" title="Eliminar operación" onclick="eliminarOperacion('${o.id}')">✕</button>
                 </td>
               </tr>`;
             }).join('')}
