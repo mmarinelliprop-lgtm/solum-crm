@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ovejas en Sintonía</title>
-<meta name="claude:search" content="Juego de cartas por equipos con consignas argentinas (dichos, rock nacional, TV de los 90 y costumbres). Juego de cartas por equipos para jugar en grupo con una sola pantalla. Se sortean equipos, se lee una consigna incompleta y todos responden a la vez; si coinciden suman ovejas y pueden plantarse o arriesgar. Estilo party game, similar a Oveja Oveja. Primer equipo en llegar a la meta gana.">
+<title>Juegos de la juntada</title>
+<meta name="claude:search" content="Dos juegos de fiesta con humor y cultura argentina para grupos de amigos. Ovejas en Sintonía es un party game de cartas por equipos donde hay que coincidir en la respuesta; La Carrera Criolla es una trivia en tablero para jugadores individuales con categorías de TV, rock, fútbol, comida, historia y lunfardo.">
 <style>
 :root{--bg:#14213d;--card:#fdf8ec;--ink:#1b1b1b;--acc:#fca311;--ok:#2a9d5c;--bad:#d1495b;--mut:#8d99ae;--t0:#e63946;--t1:#2a9d8f;--t2:#8e6bd1}
 *{box-sizing:border-box}
@@ -37,15 +37,19 @@ label{font-size:.9rem;color:#cdd5e6}
 .tgrid>div{background:#14213d;border-radius:12px;padding:10px}
 small{color:var(--mut)}
 @media(max-width:640px){.score{grid-template-columns:1fr}.team{display:flex;align-items:center;justify-content:space-between}}
+.gbtn{display:flex;flex-direction:column;gap:8px;align-items:center;width:280px;padding:24px;background:#1d2e57;color:#fff;border:3px solid var(--acc);text-align:center}.gbtn small{color:#cdd5e6;font-weight:400}[hidden]{display:none!important}
+.board{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;width:100%}.cell{border-radius:10px;min-height:54px;min-width:0;padding:3px;font-size:.7rem;font-weight:800;color:#fff;text-align:left}.tok{display:inline-flex;width:20px;height:20px;border-radius:50%;font-size:.65rem;align-items:center;justify-content:center;color:#111;font-weight:900;margin:1px;border:2px solid #0006}.tok.act{outline:3px solid #fff}.opt{display:block;width:100%;text-align:left;margin:6px 0;background:#fff;border:2px solid #ccc;color:#111}.opt.good{background:#2a9d5c;color:#fff}.opt.bad{background:#d1495b;color:#fff}.chip{border-radius:20px;padding:4px 12px;color:#fff;font-weight:800;font-size:.8rem}
 </style>
 </head>
 <body>
-<main>
-<header style="display:flex;justify-content:space-between;align-items:center"><h1>🐑 Ovejas en Sintonía</h1><button class="sec" id="reset" style="padding:8px 14px">Reiniciar</button></header>
+<main id="menu"><h1 style="font-size:2rem;text-align:center;margin-top:30px">🇦🇷 Juegos de la juntada</h1><p style="text-align:center;color:#cdd5e6">Elegí a qué jugar</p>
+<div class="row" style="align-items:stretch">
+<button class="gbtn" data-go="ovejas"><span style="font-size:2.4rem">🐑</span><b>Ovejas en Sintonía</b><small>Dos equipos, una consigna: todos tienen que decir lo mismo.</small></button>
+<button class="gbtn" data-go="carrera"><span style="font-size:2.4rem">🏁</span><b>La Carrera Criolla</b><small>Trivia argentina en tablero. Cada uno corre por su cuenta.</small></button></div></main><main id="g1" hidden>
+<header style="display:flex;justify-content:space-between;align-items:center"><h1>🐑 Ovejas en Sintonía</h1><span style="display:flex;gap:8px"><button class="sec back" style="padding:8px 14px">← Menú</button><button class="sec" id="reset" style="padding:8px 14px">Reiniciar</button></span></header>
 <div id="score" class="score"></div>
 <div id="stage" class="stage"></div>
-</main>
-<script>
+</main><main id="g2" hidden><header style="display:flex;justify-content:space-between;align-items:center"><h1>🏁 La Carrera Criolla</h1><span style="display:flex;gap:8px"><button class="sec back" style="padding:8px 14px">← Menú</button><button class="sec" id="c-reset" style="padding:8px 14px">Reiniciar</button></span></header><div id="c-stage" class="stage"></div></main><script>(()=>{
 const C1=["Un baile típico argentino", "Una bebida que se toma con mate", "El mate se toma con ___", "Un asado sin ___ no es asado", "El alfajor más famoso: ___", "La pizza argentina de masa gruesa se llama ___", "Una comida típica de invierno en Argentina", "Una carne típica del asado", "Un país vecino de Argentina", "Una cumbia que suena en toda fiesta", "Algo típico del 25 de Mayo", "Algo que se grita en la cancha", "Algo que se come en Navidad", "Un clásico del domingo", "Algo típico de una casa argentina", "Un personaje de Mafalda", "Un baile de casamiento", "Un alimento que hay en toda heladera argentina", "Algo que se lleva a una casa ajena", "Una golosina", "Algo que se toma en verano", "Un lugar para una primera cita", "Un regalo para el Día del Padre", "Algo que se hace los sábados a la noche", "Una película de Navidad", "Un programa de cocina", "Algo que se compra en el chino", "Una marca de auto", "Una app que usás todos los días", "Una excusa para faltar al trabajo", "Una serie de Netflix", "Un tema de Spinetta"];
 const C2=["Una novela adolescente argentina de los 2000", "Un programa de Telefe de los 90", "Un personaje de Casados con hijos", "Un personaje de Chiquititas", "Un conductor de TV argentino", "Un cantante de rock nacional", "Una banda de rock nacional", "Una canción de Soda Stereo", "Un tema de cumbia que suena en los casamientos", "Una película argentina", "Un actor argentino", "Una actriz argentina", "Algo que se pide en una parrilla", "Un corte de carne", "Un sabor de alfajor", "Una golosina del kiosco de la infancia", "Algo que se hace antes de comer el asado", "El postre de la parrilla", "Algo que se hace en una previa", "Un tema de karaoke", "Un lugar de veraneo en la costa", "Una excusa para no ir a una juntada", "Algo que dice un taxista", "Algo que te dice tu mamá al salir de casa", "Algo que decía tu abuela", "Algo que se hace en la sobremesa", "Algo que se hace en un cumpleaños argentino", "Una frase de la cancha", "Lo que se pide en una pizzería de barrio", "Algo que se hace en Bariloche", "Un dulce que se come con mate", "Algo que se compra en el kiosco", "Un trámite que odiás", "Un motivo para cortar la calle", "Un personaje de Los Simpsons", "Un dibujo animado de los 90", "Un videojuego de la infancia", "Un jugador de la selección argentina", "Una marca de gaseosa", "Una marca de galletitas", "Una marca de yerba", "Un supermercado", "Un diario argentino", "Una provincia argentina", "Una ciudad turística argentina", "Un feriado argentino", "Una comida de la abuela", "Un clásico de los bodegones", "Una frase de oficina argentina", "Un apodo de futbolista", "Al que madruga ___", "Más vale tarde ___", "Camarón que se duerme ___", "A caballo regalado ___", "En casa de herrero ___", "Perro que ladra ___", "El que se fue a Sevilla ___", "Tirar la casa ___", "Mucho ruido ___", "Hecha la ley ___", "No hay mal ___", "A mal tiempo ___", "Ojos que no ven ___", "Dime con quién andas ___", "Cría cuervos ___", "Zapatero ___", "Estar en pampa ___", "Muchachos, ahora nos volvimos a ilusionar ___", "Gilda: no me arrepiento ___"];
 const C3=["Algo que se escucha en un colectivo","Lo que se dice cuando se corta la luz","Algo que se hace en el ascensor","Lo primero que se hace al llegar a una casa","Lo que se dice cuando se te cae algo","Una frase de Susana Giménez","Una frase de Mirtha Legrand","Algo que se hace el 31 de diciembre","Un motivo para llegar tarde a un asado","Una muletilla argentina","Una palabra argentina que no se entiende afuera","Un insulto cariñoso","Algo que se hace en una juntada","El peor momento para que se corte internet","Algo que se hace en la fila del banco","Algo que extrañás cuando viajás al exterior","Algo que siempre sube","Un tema de conversación en una reunión familiar","Algo que se guarda debajo del colchón","Un lugar al que se salía de joven","Algo que se pide en la verdulería","Una palabra argentina que empieza con CH","Un lugar donde nunca hay señal","Algo que no puede faltar en una fiesta de 15","Algo de los 90 que ya no existe","Un juguete de los 90","Una marca de zapatillas de los 90","Algo que se hacía antes de tener celular","Lo que decía tu madre cuando llegabas tarde","Un programa de los domingos","Algo que se hace en un viaje en auto familiar","Una cosa que se dice en un brindis","Algo que se hace cuando hay paro de colectivos","Un olor típico de una casa argentina","Una canción que todos saben cantar"];
@@ -139,6 +143,190 @@ function startTimer(){
 let rc=false;$("reset").onclick=()=>{if(!rc){rc=true;$("reset").textContent="¿Seguro? Tocar de nuevo";setTimeout(()=>{rc=false;$("reset").textContent="Reiniciar"},3000)}else{rc=false;$("reset").textContent="Reiniciar";S=fresh();render()}};
 if(S.phase==="count")S.phase="card";
 render();
+})();</script><script>(()=>{
+const CATS=[{n:"Cine, TV y cultura",e:"📺",c:"#e63946"},{n:"Rock y música",e:"🎸",c:"#8e6bd1"},{n:"Fútbol",e:"⚽",c:"#2a9d5c"},{n:"Comida y costumbres",e:"🥩",c:"#d98200"},{n:"Historia y geografía",e:"🗺️",c:"#3a86ff"},{n:"Dichos y lunfardo",e:"🗣️",c:"#d6458f"}];
+// mc: [pregunta, correcta, mala1, mala2, mala3]   op: [pregunta, respuesta]
+const Q=[
+{mc:[["¿Cómo se apellida la familia de la tira \"Casados con hijos\"?","Argento","Roldán","Campanelli","Pérez García"],
+["¿Quién conducía \"Videomatch\" y \"Showmatch\"?","Marcelo Tinelli","Guido Kaczka","Mario Pergolini","Jorge Rial"],
+["¿Cómo se llamaba el colegio de \"Rebelde Way\"?","Elite Way School","Rebel High School","Colegio San Andrés","Instituto Rebelde"],
+["¿Qué actriz protagonizó \"Floricienta\"?","Florencia Bertotti","Natalia Oreiro","Luisana Lopilato","Soledad Fandiño"],
+["¿Qué película protagonizaron Ricardo Darín y Gastón Pauls en 2000?","Nueve reinas","El hijo de la novia","Luna de Avellaneda","Plata quemada"],
+["¿Cómo se llama el protagonista de \"El Eternauta\"?","Juan Salvo","Juan Gómez","Pedro Salvo","Carlos Ferrer"],
+["En \"El Chavo del 8\", ¿quién cobra el alquiler de la vecindad?","El Señor Barriga","Don Ramón","El Profesor Jirafales","Quico"],
+["¿Quién creó a Mafalda?","Quino","Fontanarrosa","Caloi","Sábat"],["¿Quién dirigió \"El secreto de sus ojos\"?", "Juan José Campanella", "Damián Szifron", "Pablo Trapero", "Marcelo Piñeyro"],["¿Qué actor protagonizó \"El Clan\" (2015)?", "Guillermo Francella", "Ricardo Darín", "Oscar Martínez", "Diego Peretti"]],
+op:[["¿Qué película argentina ganó el Óscar a mejor película extranjera en 2010?","El secreto de sus ojos"],
+["¿Qué película argentina ganó el Óscar a mejor película extranjera en 1986?","La historia oficial"],
+["Peter Capusotto y sus ___","videos"],
+["¿Qué actriz protagonizó \"Muñeca Brava\"?","Natalia Oreiro"],
+["¿Cómo se llama la película de 2014 de Damián Szifron con seis historias?","Relatos salvajes"],
+["¿Cómo se llama el programa de almuerzos de Mirtha Legrand?","Almorzando con Mirtha Legrand"],["¿Quién dirigió \"Nueve reinas\"?", "Fabián Bielinsky"],["¿Quién escribió \"Rayuela\"?", "Julio Cortázar"]]},
+{mc:[["¿Quién era el cantante de Soda Stereo?","Gustavo Cerati","Charly García","Fito Páez","Luis Alberto Spinetta"],
+["¿Quién era el cantante de Patricio Rey y sus Redonditos de Ricota?","Indio Solari","Andrés Calamaro","Gustavo Cordera","Pity Álvarez"],
+["¿Con quién formó Sui Generis a Charly García?","Nito Mestre","Pedro Aznar","David Lebón","Raúl Porchetto"],
+["¿Qué banda canta \"Matador\"?","Los Fabulosos Cadillacs","Los Auténticos Decadentes","Bersuit Vergarabat","Divididos"],
+["¿Qué banda formó Ricardo Mollo después de Sumo?","Divididos","Los Piojos","La Renga","Attaque 77"],
+["¿Quién era el cantante de Los Piojos?","Andrés Ciro Martínez","Pity Álvarez","Indio Solari","Gustavo Cordera"],
+["¿Qué disco de Fito Páez es de 1992?","El amor después del amor","Circo Beat","Giros","Ciudad de pobres corazones"],
+["¿Qué cantante folklórica es conocida como \"La Negra\"?","Mercedes Sosa","Soledad Pastorutti","Teresa Parodi","Liliana Herrero"],
+["¿Qué género canta La Mona Jiménez?","Cuarteto","Cumbia villera","Folklore","Tango"],["¿En qué año se formó Soda Stereo?", "1982", "1978", "1985", "1987"],["¿Qué banda formó Andrés Calamaro en España con Ariel Rot?", "Los Rodríguez", "Los Ratones Paranoicos", "Los Enanitos Verdes", "Los Pericos"]],
+op:[["¿Cómo se llama el disco de Soda Stereo de 1995?","Sueño Stereo"],
+["¿En qué estadio dio Soda Stereo su concierto de despedida en 1997?","River Plate (Monumental)"],
+["¿Qué banda canta \"Mil horas\"?","Los Abuelos de la Nada"],
+["¿Quién compuso \"Muchacha ojos de papel\"?","Luis Alberto Spinetta"],
+["¿Qué cantante es conocido como \"el Flaco\"?","Luis Alberto Spinetta"],
+["¿Quién compuso \"Los ejes de mi carreta\"?","Atahualpa Yupanqui"],["¿Quién canta \"Ji ji ji\"?", "Patricio Rey y sus Redonditos de Ricota"],["¿Cómo se llama el primer disco de Soda Stereo, de 1984?", "Soda Stereo (homónimo)"]]},
+{mc:[["¿Quién dirigió a la Selección campeona del mundo en 1986?","Carlos Bilardo","César Menotti","Alfio Basile","Marcelo Bielsa"],
+["¿Quién dirigió a la Selección campeona del mundo en 1978?","César Menotti","Carlos Bilardo","Alfio Basile","Daniel Passarella"],
+["¿Contra qué selección fue la final del Mundial 2022?","Francia","Croacia","Países Bajos","Brasil"],
+["¿En qué club de Rosario jugó Messi de chico?","Newell's Old Boys","Rosario Central","Central Córdoba","Boca Juniors"],
+["¿Cuál es el apodo de la cancha de Boca?","La Bombonera","El Monumental","El Cilindro","El Gasómetro"],
+["¿A quién le ganó Argentina la final de la Copa América 2021?","Brasil","Chile","Colombia","Uruguay"],
+["¿Quién hizo el gol de la final de la Copa América 2021?","Ángel Di María","Lionel Messi","Lautaro Martínez","Giovani Lo Celso"],
+["¿Contra qué selección hizo Maradona el \"gol del siglo\"?","Inglaterra","Bélgica","Alemania","Italia"],
+["¿En qué club debutó Maradona como profesional?","Argentinos Juniors","Boca Juniors","Newell's Old Boys","Napoli"],["¿En qué año ganó Argentina su primer Mundial?", "1978", "1974", "1982", "1986"],["¿Quién era el máximo goleador de la Selección antes de que lo superara Messi?", "Gabriel Batistuta", "Diego Maradona", "Hernán Crespo", "Sergio Agüero"]],
+op:[["¿Cuántos Mundiales ganó la Selección Argentina?","3 (1978, 1986 y 2022)"],
+["¿Qué arquero atajó penales en la final de 2022? (nombre y apodo)","Emiliano \"Dibu\" Martínez"],
+["¿En qué ciudad nació Lionel Messi?","Rosario"],
+["¿Qué club es conocido como \"La Academia\"?","Racing Club"],
+["¿Qué club es conocido como \"El Ciclón\"?","San Lorenzo"],
+["¿Cómo se apoda a Maradona?","El Pibe de Oro"],["¿Qué club ganó la Copa Libertadores 2018, con final en Madrid?", "River Plate"],["¿Quién convirtió el gol de la final del Mundial 1990 para Alemania?", "Andreas Brehme"]]},
+{mc:[["¿Qué se come tradicionalmente el 29 de cada mes?","Ñoquis","Ravioles","Sorrentinos","Canelones"],
+["¿Qué salsa lleva tradicionalmente el choripán?","Chimichurri","Mayonesa","Salsa golf","Mostaza"],
+["¿Qué infusión fue declarada infusión nacional por ley en 2013?","Yerba mate","Té","Café","Mate cocido"],
+["¿Qué plato lleva ternera fría con salsa de atún?","Vitel toné","Matambre a la pizza","Pionono","Milanesa napolitana"],
+["¿De qué ciudad es la marca de alfajores Havanna?","Mar del Plata","Rosario","Córdoba","Bahía Blanca"],
+["¿Qué trago es el más popular de Córdoba?","Fernet con coca","Gancia con limón","Cuba libre","Caipirinha"],
+["¿Qué comida es tradicional del 25 de Mayo?","Locro","Asado","Milanesa","Humita"],
+["¿Qué se come típicamente en un día de lluvia?","Tortas fritas","Empanadas","Ensalada rusa","Helado"],["¿De qué es la harina de la fainá?", "Garbanzo", "Trigo", "Maíz", "Arroz"],["¿De qué provincia es típico el vino Malbec más famoso?", "Mendoza", "Salta", "Neuquén", "La Rioja"]],
+op:[["¿Cómo se llama el postre de queso con dulce de batata o membrillo?","Vigilante (postre vigilante)"],
+["¿Qué condimento lleva la provoleta?","Orégano"],
+["¿Cómo se llama la pizza de cebolla sin queso?","Fugazza"],
+["¿Cómo se llama la pizza de cebolla con queso?","Fugazzeta"],
+["¿Cómo se llama el mate que se toma frío?","Tereré"],
+["¿Qué ciudad argentina es famosa por el chocolate?","Bariloche"],["¿Qué provincia es famosa por el vino Malbec?", "Mendoza"],["¿Qué es el \"sambayón\"?", "Crema de yemas de huevo, azúcar y vino"]]},
+{mc:[["¿En qué año se declaró la Independencia?","1816","1810","1853","1820"],
+["¿En qué ciudad se declaró la Independencia?","San Miguel de Tucumán","Buenos Aires","Córdoba","Salta"],
+["¿Quién creó la bandera argentina?","Manuel Belgrano","José de San Martín","Domingo Sarmiento","Bernardino Rivadavia"],
+["¿En qué provincia está el Aconcagua?","Mendoza","San Juan","Salta","Neuquén"],
+["¿En qué provincia están las Cataratas del Iguazú?","Misiones","Corrientes","Formosa","Chaco"],
+["¿En qué provincia está el glaciar Perito Moreno?","Santa Cruz","Tierra del Fuego","Chubut","Neuquén"],
+["¿Quién es conocido como \"el padre del aula\"?","Domingo Faustino Sarmiento","Julio A. Roca","Bartolomé Mitre","Manuel Belgrano"],
+["¿En qué año fue la Guerra de Malvinas?","1982","1978","1986","1976"],
+["¿Quién fue el primer presidente tras la última dictadura?","Raúl Alfonsín","Carlos Menem","Arturo Illia","Juan Perón"],["¿En qué año se sancionó la Constitución Nacional?", "1853", "1810", "1816", "1880"],["¿En qué año fue el Juicio a las Juntas?", "1985", "1983", "1987", "1990"]],
+op:[["¿Cuál es la capital de Chubut?","Rawson"],
+["¿Cuál es la capital de Santa Cruz?","Río Gallegos"],
+["¿Cuál es la capital de La Pampa?","Santa Rosa"],
+["¿Cuál es la capital de Entre Ríos?","Paraná"],
+["¿Qué río separa a Argentina de Uruguay?","Río Uruguay"],
+["¿Cuántas provincias tiene Argentina (sin contar CABA)?","23"],["¿En qué año fue el Cordobazo?", "1969"],["¿En qué año se restableció la democracia?", "1983"]]},
+{mc:[["¿Qué significa \"laburar\"?","Trabajar","Descansar","Pelear","Cocinar"],
+["¿Qué significa \"morfar\"?","Comer","Dormir","Hablar de más","Caminar"],
+["¿Qué es la \"guita\"?","Dinero","Una guitarra","Comida","Ropa"],
+["¿Qué es un \"bondi\"?","Un colectivo","Un sándwich","Una bicicleta","Un taxi"],
+["¿Qué significa tener \"fiaca\"?","Tener pereza","Tener miedo","Tener hambre","Tener frío"],
+["¿Qué es un \"quilombo\"?","Un lío o desorden","Una fiesta","Un lugar tranquilo","Un tipo de baile"],
+["¿Qué significa \"no tengo un mango\"?","No tengo plata","No tengo hambre","No tengo auto","No tengo tiempo"],
+["¿Qué significa \"estar al horno\"?","Estar en problemas","Estar cocinando","Tener calor","Estar de fiesta"],
+["¿Qué es un \"boliche\"?","Una discoteca","Un restaurante","Un juego de bochas","Una tienda de ropa"],["¿Qué significa \"afanar\"?", "Robar", "Esforzarse", "Cocinar", "Dormir"],["¿Qué significa \"garpar\"?", "Pagar", "Mentir", "Pelear", "Bailar"]],
+op:[["Completá: Camarón que se duerme...","se lo lleva la corriente"],
+["Completá: Perro que ladra...","no muerde"],
+["Completá: En casa de herrero...","cuchillo de palo"],
+["Completá: El que se fue a Sevilla...","perdió su silla"],
+["¿Qué significa \"hacerse el sueco\"?","Hacerse el distraído, fingir que no entiende"],
+["¿Qué significa \"estar en pampa y la vía\"?","Estar sin plata, en la ruina"]]}
+];
+const COLS=["#ff6b6b","#4dd0e1","#ffd166","#95d5b2","#b794f6","#ff9f1c","#f78fb3","#90be6d","#74c0fc","#e9c46a","#c3f0ca"];
+const KEY="carrera-v1";
+let G=load()||fresh();
+function fresh(){return{phase:"setup",players:[],turn:0,len:18,board:[],used:{},cur:null,names:"",res:null}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function mkBoard(n){let b=[];while(b.length<n+1){let blk=shuffle([0,1,2,3,4,5]);if(b.length&&blk[0]===b[b.length-1])blk.push(blk.shift());b=b.concat(blk)}return b.slice(0,n+1)}
+function draw(cat,type){
+  const pool=Q[cat][type],k=cat+type;let u=G.used[k]||[];
+  let left=pool.map((_,i)=>i).filter(i=>!u.includes(i));
+  if(!left.length){u=[];left=pool.map((_,i)=>i)}
+  const i=left[Math.random()*left.length|0];u.push(i);G.used[k]=u;
+  const it=pool[i];
+  if(type==="mc"){const o=shuffle(it.slice(1).map((t,j)=>({t,ok:j===0})));return{cat,type,q:it[0],o}}
+  return{cat,type,q:it[0],a:it[1]}
+}
+function board(){
+  return`<div class="board">${G.board.map((c,i)=>{
+    const here=G.players.map((p,j)=>({p,j})).filter(x=>x.p.pos===i||(i===G.len&&x.p.pos>=G.len));
+    return`<div class="cell" style="background:${CATS[c].c}"><span>${i===0?"🏁":i===G.len?"🏆":i}</span><div>${here.map(x=>`<span class="tok ${x.j===G.turn?"act":""}" style="background:${COLS[x.j%COLS.length]}" title="${esc(x.p.n)}">${esc(x.p.n[0]||"?").toUpperCase()}</span>`).join("")}</div></div>`}).join("")}</div>`;
+}
+function legend(){return`<div class="row" style="gap:6px">${CATS.map(c=>`<span class="chip" style="background:${c.c}">${c.e} ${c.n}</span>`).join("")}</div>`}
+function ranking(){
+  const r=G.players.map((p,j)=>({p,j})).sort((a,b)=>b.p.pos-a.p.pos);
+  return`<div class="row" style="gap:6px">${r.map(x=>`<span class="chip" style="background:#1d2e57;border:2px solid ${COLS[x.j%COLS.length]}">${esc(x.p.n)}: ${Math.min(x.p.pos,G.len)}</span>`).join("")}</div>`;
+}
+function render(){
+  save();const el=$("c-stage");if(!el)return;
+  if(G.phase==="setup"){
+    el.innerHTML=`<div class="setup" style="width:100%"><h2 style="margin:0">Preparar carrera</h2>
+    <label>Jugadores, uno por línea. Cada uno compite por su cuenta; si queda vacío se usan 11 jugadores genéricos.</label>
+    <textarea id="c-names" rows="8" placeholder="Ana&#10;Beto&#10;...">${esc(G.names||"")}</textarea>
+    <label>Largo de la carrera <select id="c-len" style="padding:8px;border-radius:8px"><option value="12">Corta (12 casillas)</option><option value="18" selected>Media (18 casillas)</option><option value="24">Larga (24 casillas)</option></select></label>
+    <div class="row"><button id="c-go">Largar</button></div></div>`;
+    $("c-len").value=String(G.len||18);
+    $("c-go").onclick=()=>{
+      const raw=$("c-names").value.split("\n").map(s=>s.trim()).filter(Boolean);
+      G.names=raw.join("\n");G.len=+$("c-len").value;
+      const ps=shuffle(raw.length?raw:Array.from({length:11},(_,i)=>"Jugador "+(i+1)));
+      G.players=ps.map(n=>({n,pos:0}));G.board=mkBoard(G.len);G.turn=0;G.used={};G.cur=null;G.phase="pick";render();
+    };
+    return;
+  }
+  const pl=G.players[G.turn];
+  if(G.phase==="win"){
+    const r=G.players.slice().sort((a,b)=>b.pos-a.pos);
+    el.innerHTML=`<div class="big">🏆</div><h2 style="font-size:2.2rem;margin:0">¡Ganó ${esc(pl.n)}!</h2><ol style="text-align:left;font-size:1.1rem">${r.map(p=>`<li>${esc(p.n)} · casilla ${Math.min(p.pos,G.len)}</li>`).join("")}</ol><button id="c-again">Nueva carrera</button>`;
+    $("c-again").onclick=()=>{G=fresh();render()};return;
+  }
+  const cat=CATS[G.board[Math.min(pl.pos,G.len)]];
+  const head=`${legend()}${board()}${ranking()}<div style="margin-top:8px"><b style="font-size:1.4rem">Turno de ${esc(pl.n)}</b> · casilla ${pl.pos}</div>`;
+  if(G.phase==="pick"){
+    el.innerHTML=`${head}<div class="chip" style="background:${cat.c};font-size:1.2rem">${cat.e} ${cat.n}</div><div class="row"><button id="c-mc">Con opciones · avanza 2</button><button id="c-op">Respuesta abierta · avanza 4, si falla retrocede 1</button></div>`;
+    $("c-mc").onclick=()=>{G.cur=draw(G.board[Math.min(pl.pos,G.len)],"mc");G.res=null;G.phase="mc";render()};
+    $("c-op").onclick=()=>{G.cur=draw(G.board[Math.min(pl.pos,G.len)],"op");G.res=null;G.phase="op";render()};return;
+  }
+  const c=G.cur,ct=CATS[c.cat];
+  const qcard=`<div class="card"><div class="chip" style="background:${ct.c};display:inline-block">${ct.e} ${ct.n} · ${c.type==="mc"?"+2":"+4"}</div><div class="tx">${esc(c.q)}</div>`;
+  if(G.phase==="mc"){
+    const done=G.res!==null;
+    el.innerHTML=`${head}${qcard}${c.o.map((o,i)=>`<button class="opt ${done?(o.ok?"good":(G.res===i?"bad":"")):""}" data-i="${i}" ${done?"disabled":""}>${"ABCD"[i,["¿Qué significa \"ñoqui\" en el ámbito laboral?", "Alguien que cobra sin trabajar"],["¿Qué significa \"pucho\"?", "Cigarrillo"]]}) ${esc(o.t)}</button>`).join("")}</div>${done?`<button id="c-next">Continuar</button>`:`<small>Elegí la opción que dice el jugador. La respuesta correcta no se ve hasta ahí.</small>`}`;
+    if(!done)el.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;G.res=i;if(c.o[i].ok)pl.pos+=2;render()});
+    else $("c-next").onclick=()=>endTurn();
+    return;
+  }
+  if(G.phase==="op"){
+    const rev=G.res!==null;
+    el.innerHTML=`${head}${qcard}${rev?`<div class="card" style="background:#e8f5e9;margin-top:10px"><small>Respuesta</small><div style="font-size:1.6rem;font-weight:800">${esc(c.a)}</div></div>`:""}</div>${rev?`<div class="row"><button class="ok" id="c-ok">✔ Acierto (+4)</button><button class="bad" id="c-ko">✘ Error (retrocede 1)</button></div>`:`<button id="c-rev">Revelar respuesta</button><small>El jugador responde en voz alta; después se revela.</small>`}`;
+    if(rev){$("c-ok").onclick=()=>{pl.pos+=4;endTurn()};$("c-ko").onclick=()=>{pl.pos=Math.max(0,pl.pos-1);endTurn()}}
+    else $("c-rev").onclick=()=>{G.res=1;render()};
+  }
+}
+function endTurn(){
+  const pl=G.players[G.turn];
+  if(pl.pos>=G.len){G.phase="win";render();return}
+  G.turn=(G.turn+1)%G.players.length;G.cur=null;G.res=null;G.phase="pick";render();
+}
+let rc=false;$("c-reset").onclick=()=>{const b=$("c-reset");if(!rc){rc=true;b.textContent="¿Seguro? Tocar de nuevo";setTimeout(()=>{rc=false;b.textContent="Reiniciar"},3000)}else{rc=false;b.textContent="Reiniciar";G=fresh();render()}};
+if(["mc","op"].includes(G.phase)&&G.res!==null)G.res=null;
+render();
+})();
+</script><script>
+(()=>{const ids={ovejas:"g1",carrera:"g2"};
+function show(n){["menu","g1","g2"].forEach(i=>document.getElementById(i).hidden=true);document.getElementById(ids[n]||"menu").hidden=false;try{history.replaceState(null,"",n&&ids[n]?"#"+n:"#")}catch(e){}}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
+document.querySelectorAll(".back").forEach(b=>b.onclick=()=>show(""));
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));})();
 </script>
 </body>
 </html>
