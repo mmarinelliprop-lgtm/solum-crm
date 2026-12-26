@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ovejas en Sintonía</title>
+<meta name="claude:search" content="Juego de cartas por equipos para jugar en grupo con una sola pantalla. Se sortean equipos, se lee una consigna incompleta y todos responden a la vez; si coinciden suman ovejas y pueden plantarse o arriesgar. Estilo party game, similar a Oveja Oveja. Primer equipo en llegar a la meta gana.">
 <style>
 :root{--bg:#14213d;--card:#fdf8ec;--ink:#1b1b1b;--acc:#fca311;--ok:#2a9d5c;--bad:#d1495b;--mut:#8d99ae;--t0:#e63946;--t1:#2a9d8f;--t2:#8e6bd1}
 *{box-sizing:border-box}
@@ -53,7 +54,7 @@ const KEY="ovejas-v1";
 let S=load()||fresh();
 function fresh(){return{phase:"setup",teams:[],turn:0,pot:0,used:[],card:null,balance:true,names:""}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
 const COL=["var(--t0)","var(--t1)","var(--t2)"];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -136,7 +137,7 @@ function startTimer(){
   let n=20;clearInterval(window._t);
   window._t=setInterval(()=>{n--;const e=$("tm");if(!e){clearInterval(window._t);return}e.textContent=n;if(n<=0){clearInterval(window._t);e.style.color="var(--bad)"}},1000);
 }
-$("reset").onclick=()=>{if(confirm("¿Reiniciar la partida?")){S=fresh();render()}};
+let rc=false;$("reset").onclick=()=>{if(!rc){rc=true;$("reset").textContent="¿Seguro? Tocar de nuevo";setTimeout(()=>{rc=false;$("reset").textContent="Reiniciar"},3000)}else{rc=false;$("reset").textContent="Reiniciar";S=fresh();render()}};
 if(S.phase==="count")S.phase="card";
 render();
 </script>
