@@ -57,7 +57,7 @@ const CR=[["Un alfajor","Una yerba","Una gaseosa","Una galletita"],["Un cantante
 const KEY="ovejas-v1";
 let S=load()||fresh();
 function lu(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
-function fresh(){return{phase:"setup",teams:[],turn:0,pot:0,used:lu("ovejas-used2",[]),card:null,balance:true,names:""}}
+function fresh(){const k=lu("ovejas-cfg",{});return{phase:"setup",teams:[],turn:0,pot:0,used:lu("ovejas-used2",[]),card:null,balance:true,names:k.names||"",cfg:k.cfg||null}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
@@ -85,12 +85,14 @@ function render(){
   if(S.phase==="setup"){
     const DN=["Los Fernet","Los Choris","Los Ñoquis","Los Mates","Los Alfajores"];
     const cfg=S.cfg||{n:2,sizes:[4,4,4,4,4],tn:DN.slice()};
+    const keep=()=>{cfg.sizes=cfg.sizes.map((v,i)=>$("sz"+i)?+$("sz"+i).value||1:v);cfg.tn=cfg.tn.map((v,i)=>$("tn"+i)?$("tn"+i).value:v)};
     const rawNames=()=>$("names").value.split("\n").map(x=>x.trim()).filter(Boolean);
     const sizes=()=>Array.from({length:cfg.n},(_,i)=>Math.max(1,Math.min(11,+($("sz"+i)||{value:cfg.sizes[i]}).value||1)));
-    const info=()=>{const need=sizes().reduce((x,y)=>x+y,0),have=rawNames().length;
+    const persist=()=>{try{keep();S.names=$("names").value;localStorage.setItem("ovejas-cfg",JSON.stringify({cfg,names:S.names}))}catch(e){}};
+    const info=()=>{persist();const need=sizes().reduce((x,y)=>x+y,0),have=rawNames().length;
       $("info").textContent=`Jugadores en equipos: ${need}. Anotados: ${have}.`+(have&&have<need?` Faltan ${need-have}: se completan con "Jugador n".`:"")+(have>need?` ${have-need} quedan como jueces.`:"")};
     const teamsUI=()=>{$("teams").innerHTML=Array.from({length:cfg.n},(_,i)=>`<div class="trow"><input id="tn${i}" value="${cfg.tn[i]||DN[i]}" aria-label="Nombre del equipo ${i+1}"><label>Integrantes <input id="sz${i}" type="number" min="1" max="11" value="${cfg.sizes[i]||4}" style="width:70px"></label></div>`).join("");
-      for(let i=0;i<cfg.n;i++){$("sz"+i).oninput=info;}info()};
+      for(let i=0;i<cfg.n;i++){$("sz"+i).oninput=info;$("tn"+i).oninput=persist}info()};
     st.innerHTML=`<div class="setup" style="width:100%"><h2 style="margin:0">Preparar partida</h2>
     <label>Cantidad de equipos <select id="nt" style="padding:8px;border-radius:8px">${[2,3,4,5].map(k=>`<option value="${k}" ${k===cfg.n?"selected":""}>${k}</option>`).join("")}</select></label>
     <div id="teams" style="display:grid;gap:8px"></div>
@@ -99,7 +101,6 @@ function render(){
     <small id="info"></small>
     <div class="row"><button id="go">Sortear y comenzar</button></div></div>`;
     teamsUI();
-    const keep=()=>{cfg.sizes=cfg.sizes.map((v,i)=>$("sz"+i)?+$("sz"+i).value||1:v);cfg.tn=cfg.tn.map((v,i)=>$("tn"+i)?$("tn"+i).value:v)};
     $("nt").onchange=()=>{keep();cfg.n=+$("nt").value;teamsUI()};
     $("names").oninput=info;
     $("go").onclick=()=>{
