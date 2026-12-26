@@ -15,7 +15,7 @@ button{font:inherit;border:0;border-radius:12px;padding:14px 22px;font-weight:70
 button.sec{background:#2b3a67;color:#fff}
 button.ok{background:var(--ok);color:#fff}button.bad{background:var(--bad);color:#fff}
 button:disabled{opacity:.4;cursor:default}
-.score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.score{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .team{border-radius:14px;padding:12px;background:#1d2e57;border:3px solid transparent}
 .team.act{border-color:var(--acc);background:#27407a}
 .team .n{font-weight:800}.team .p{font-size:2.4rem;font-weight:900;line-height:1}
@@ -36,7 +36,7 @@ label{font-size:.9rem;color:#cdd5e6}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tgrid>div{background:#14213d;border-radius:12px;padding:10px}
 small{color:var(--mut)}
-@media(max-width:640px){.tgrid,.score{grid-template-columns:1fr}.team{display:flex;align-items:center;justify-content:space-between}}
+@media(max-width:640px){.score{grid-template-columns:1fr}.team{display:flex;align-items:center;justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -79,16 +79,15 @@ function render(){
   const sheep=n=>"🐑".repeat(n);
   if(S.phase==="setup"){
     st.innerHTML=`<div class="setup" style="width:100%"><h2 style="margin:0">Preparar partida</h2>
-    <label>Los 11 jugadores, uno por línea (opcional). Se sortean en equipos de 4, 4 y 3.</label>
+    <label>Los jugadores, uno por línea (opcional). Se sortean 2 equipos de 4; el resto modera y controla las respuestas.</label>
     <textarea id="names" rows="8" placeholder="Ana&#10;Beto&#10;...">${S.names||""}</textarea>
-    <label><input type="checkbox" id="bal" style="width:auto" ${S.balance?"checked":""}> Compensar: el equipo de 3 necesita 8 puntos (los otros 7)</label>
     <div class="row"><button id="go">Sortear y comenzar</button></div></div>`;
     $("go").onclick=()=>{
       const raw=$("names").value.split("\n").map(s=>s.trim()).filter(Boolean);
-      S.names=raw.join("\n");S.balance=$("bal").checked;
+      S.names=raw.join("\n");
       const ppl=shuffle(raw.length?raw:Array.from({length:11},(_,i)=>"Jugador "+(i+1)));
-      const sizes=[4,4,3];let p=0;
-      S.teams=sizes.map((n,i)=>{const m=ppl.slice(p,p+n);p+=n;return{name:["Los Fernet","Los Choris","Los Ñoquis"][i],members:m,score:0,target:S.balance&&n===3?8:7}});
+      const sizes=[4,4];let p=0;
+      S.teams=sizes.map((n,i)=>{const m=ppl.slice(p,p+n);p+=n;return{name:["Los Fernet","Los Choris"][i],members:m,score:0,target:7}});S.extras=ppl.slice(8);
       // si hay menos de 11 nombres, repartir lo disponible igualmente
       S.turn=0;S.pot=0;S.used=[];S.phase="ready";render();
     };
@@ -98,7 +97,7 @@ function render(){
     st.innerHTML=`<div class="big">🏆</div><h2 style="font-size:2.2rem;margin:0">¡Gana ${t.name}!</h2><div>${t.members.join(", ")}</div><button id="again">Nueva partida</button>`;
     $("again").onclick=()=>{S=fresh();render()};return;
   }
-  const head=`<div><b>Turno: ${t.name}</b><br><small>${t.members.join(" · ")}</small></div>`;
+  const head=`<div><b>Turno: ${t.name}</b><br><small>${t.members.join(" · ")}</small>${(S.extras||[]).length?`<br><small>Jueces: ${S.extras.join(" · ")}</small>`:""}</div>`;
   if(S.phase==="ready"){
     st.innerHTML=`${head}<div class="pot">Acumulado en el turno: ${S.pot}</div><button id="draw" style="font-size:1.4rem">Sacar carta</button>`;
     $("draw").onclick=()=>{S.card=drawCard();S.phase="card";render()};return;
