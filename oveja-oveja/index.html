@@ -15,7 +15,7 @@ button{font:inherit;border:0;border-radius:12px;padding:14px 22px;font-weight:70
 button.sec{background:#2b3a67;color:#fff}
 button.ok{background:var(--ok);color:#fff}button.bad{background:var(--bad);color:#fff}
 button:disabled{opacity:.4;cursor:default}
-.score{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.score{display:grid;grid-template-columns:repeat(var(--c,2),1fr);gap:10px}.trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.trow>input{flex:1;min-width:140px}.trow label{display:flex;gap:6px;align-items:center}
 .team{border-radius:14px;padding:12px;background:#1d2e57;border:3px solid transparent}
 .team.act{border-color:var(--acc);background:#27407a}
 .team .n{font-weight:800}.team .p{font-size:2.4rem;font-weight:900;line-height:1}
@@ -61,7 +61,7 @@ function fresh(){return{phase:"setup",teams:[],turn:0,pot:0,used:lu("ovejas-used
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
-const COL=["var(--t0)","var(--t1)","var(--t2)"];
+const COL=["var(--t0)","var(--t1)","var(--t2)","#f4a261","#e9c46a"];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function drawCard(){
   const roll=Math.random();
@@ -75,6 +75,7 @@ function drawCard(){
   return{rel:false,pts:type,text:k.includes("___")?k:k+": ___"};
 }
 function renderScore(){
+  $("score").style.setProperty("--c",S.teams.length<=3?Math.max(2,S.teams.length):2);
   $("score").innerHTML=S.teams.map((t,i)=>`<div class="team ${S.phase!=="setup"&&S.phase!=="win"&&i===S.turn?"act":""}" style="border-left:8px solid ${COL[i]}"><div><div class="n">${t.name}</div><div class="m">${t.members.length} jug. · meta ${t.target}</div></div><div><div class="p">${t.score}</div><div class="bar"><i style="width:${Math.min(100,t.score/t.target*100)}%"></i></div></div></div>`).join("");
 }
 function render(){
@@ -82,17 +83,33 @@ function render(){
   const st=$("stage"),t=S.teams[S.turn],c=S.card;
   const sheep=n=>"🐑".repeat(n);
   if(S.phase==="setup"){
+    const DN=["Los Fernet","Los Choris","Los Ñoquis","Los Mates","Los Alfajores"];
+    const cfg=S.cfg||{n:2,sizes:[4,4,4,4,4],tn:DN.slice()};
+    const rawNames=()=>$("names").value.split("\n").map(x=>x.trim()).filter(Boolean);
+    const sizes=()=>Array.from({length:cfg.n},(_,i)=>Math.max(1,Math.min(11,+($("sz"+i)||{value:cfg.sizes[i]}).value||1)));
+    const info=()=>{const need=sizes().reduce((x,y)=>x+y,0),have=rawNames().length;
+      $("info").textContent=`Jugadores en equipos: ${need}. Anotados: ${have}.`+(have&&have<need?` Faltan ${need-have}: se completan con "Jugador n".`:"")+(have>need?` ${have-need} quedan como jueces.`:"")};
+    const teamsUI=()=>{$("teams").innerHTML=Array.from({length:cfg.n},(_,i)=>`<div class="trow"><input id="tn${i}" value="${cfg.tn[i]||DN[i]}" aria-label="Nombre del equipo ${i+1}"><label>Integrantes <input id="sz${i}" type="number" min="1" max="11" value="${cfg.sizes[i]||4}" style="width:70px"></label></div>`).join("");
+      for(let i=0;i<cfg.n;i++){$("sz"+i).oninput=info;}info()};
     st.innerHTML=`<div class="setup" style="width:100%"><h2 style="margin:0">Preparar partida</h2>
-    <label>Los jugadores, uno por línea (opcional). Se sortean 2 equipos de 4; el resto modera y controla las respuestas.</label>
-    <textarea id="names" rows="8" placeholder="Ana&#10;Beto&#10;...">${S.names||""}</textarea>
+    <label>Cantidad de equipos <select id="nt" style="padding:8px;border-radius:8px">${[2,3,4,5].map(k=>`<option value="${k}" ${k===cfg.n?"selected":""}>${k}</option>`).join("")}</select></label>
+    <div id="teams" style="display:grid;gap:8px"></div>
+    <label>Los jugadores, uno por línea (opcional). Se sortean entre los equipos; quien sobra modera y controla las respuestas.</label>
+    <textarea id="names" rows="7" placeholder="Ana&#10;Beto&#10;...">${S.names||""}</textarea>
+    <small id="info"></small>
     <div class="row"><button id="go">Sortear y comenzar</button></div></div>`;
+    teamsUI();
+    const keep=()=>{cfg.sizes=cfg.sizes.map((v,i)=>$("sz"+i)?+$("sz"+i).value||1:v);cfg.tn=cfg.tn.map((v,i)=>$("tn"+i)?$("tn"+i).value:v)};
+    $("nt").onchange=()=>{keep();cfg.n=+$("nt").value;teamsUI()};
+    $("names").oninput=info;
     $("go").onclick=()=>{
-      const raw=$("names").value.split("\n").map(s=>s.trim()).filter(Boolean);
-      S.names=raw.join("\n");
-      const ppl=shuffle(raw.length?raw:Array.from({length:11},(_,i)=>"Jugador "+(i+1)));
-      const sizes=[4,4];let p=0;
-      S.teams=sizes.map((n,i)=>{const m=ppl.slice(p,p+n);p+=n;return{name:["Los Fernet","Los Choris"][i],members:m,score:0,target:7}});S.extras=ppl.slice(8);
-      // si hay menos de 11 nombres, repartir lo disponible igualmente
+      keep();const sz=sizes();S.cfg=cfg;
+      const raw=rawNames();S.names=raw.join("\n");
+      const need=sz.reduce((x,y)=>x+y,0);
+      const ppl=shuffle(raw).concat(Array.from({length:Math.max(0,need-raw.length)},(_,i)=>"Jugador "+(raw.length+i+1)));
+      let q=0;
+      S.teams=sz.map((n,i)=>{const m=ppl.slice(q,q+n);q+=n;return{name:(cfg.tn[i]||DN[i]).trim()||DN[i],members:m,score:0,target:7}});
+      S.extras=ppl.slice(need);
       S.turn=0;S.pot=0;S.phase="ready";render();
     };
     return;
