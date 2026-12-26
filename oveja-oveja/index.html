@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ovejas en Sintonía</title>
+<style>
+:root{--bg:#14213d;--card:#fdf8ec;--ink:#1b1b1b;--acc:#fca311;--ok:#2a9d5c;--bad:#d1495b;--mut:#8d99ae;--t0:#e63946;--t1:#2a9d8f;--t2:#8e6bd1}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#fff;min-height:100vh}
+main{max-width:1000px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+h1{margin:0;font-size:1.4rem}
+button{font:inherit;border:0;border-radius:12px;padding:14px 22px;font-weight:700;cursor:pointer;background:var(--acc);color:#111}
+button.sec{background:#2b3a67;color:#fff}
+button.ok{background:var(--ok);color:#fff}button.bad{background:var(--bad);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.team{border-radius:14px;padding:12px;background:#1d2e57;border:3px solid transparent}
+.team.act{border-color:var(--acc);background:#27407a}
+.team .n{font-weight:800}.team .p{font-size:2.4rem;font-weight:900;line-height:1}
+.team .m{font-size:.8rem;color:var(--mut)}
+.bar{height:8px;background:#0e1730;border-radius:4px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.card{background:var(--card);color:var(--ink);border-radius:20px;padding:28px;width:100%;max-width:720px;box-shadow:0 10px 30px #0006}
+.card .sh{font-size:1.8rem;letter-spacing:4px}
+.card .tx{font-size:clamp(1.5rem,4.5vw,2.6rem);font-weight:800;margin:14px 0}
+.card.rel{background:#fff3c4;border:4px dashed var(--acc)}
+.card ol{text-align:left;font-size:1.5rem;font-weight:700;margin:10px auto;max-width:520px}
+.big{font-size:min(30vw,9rem);font-weight:900;color:var(--acc);line-height:1}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pot{font-size:1.1rem;color:var(--acc);font-weight:700}
+textarea,input{width:100%;font:inherit;padding:10px;border-radius:10px;border:0}
+.setup{background:#1d2e57;border-radius:16px;padding:18px;display:grid;gap:12px}
+label{font-size:.9rem;color:#cdd5e6}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tgrid>div{background:#14213d;border-radius:12px;padding:10px}
+small{color:var(--mut)}
+@media(max-width:640px){.tgrid,.score{grid-template-columns:1fr}.team{display:flex;align-items:center;justify-content:space-between}}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;justify-content:space-between;align-items:center"><h1>🐑 Ovejas en Sintonía</h1><button class="sec" id="reset" style="padding:8px 14px">Reiniciar</button></header>
+<div id="score" class="score"></div>
+<div id="stage" class="stage"></div>
+</main>
+<script>
+const C1=["Algo que se lleva a la playa","Un animal de granja","Una fruta roja","El color del cielo","Un día de la semana","Un deporte con pelota","Algo que se come en el desayuno","Un medio de transporte","Una estación del año","Algo que hay en la cocina","Una mascota común","Un instrumento musical","Una bebida caliente","Algo que se usa cuando llueve","Un mes de verano","Una parte del cuerpo con dos unidades","Algo que se enciende","Un postre","Una verdura verde","Un animal que vuela","Algo que hay en un baño","El número después del 9","Una prenda de abrigo","Una comida rápida","Algo que tiene ruedas","Un animal del mar","Una forma geométrica","Un color de semáforo","Algo que se abre con llave","Un electrodoméstico","Un cuento clásico infantil","Una fruta amarilla","Algo que se pone en los pies","Un lugar donde se compra comida","Un animal que ladra","Algo que se lee","Un sabor de helado","Un superhéroe","Algo que se usa para escribir","Un instrumento de cocina","Una ciudad de Argentina","Un animal de la selva","Algo que suena fuerte","Un tipo de pasta","Un juego de mesa","Un objeto del dormitorio","Algo que se toma frío","Una película animada","Una herramienta","Una fiesta del año","Un tipo de carne","Algo que flota","Un piso de la casa o habitación","Un cubierto","Algo de la escuela","Un mate sin ___","Un asado sin ___"];
+const C2=["Algo que se olvida en casa","Una excusa para llegar tarde","Algo que se hace en una cita","Una cosa que se pierde seguido","Algo que hay en una oficina","Un motivo para renunciar","Un lugar para ir de vacaciones","Algo que da miedo","Una cosa que se comparte","Algo que se acumula","Algo que se compra en Navidad","Un trabajo que todos conocen","Algo que se hace los domingos","Una app del celular","Una serie de moda","Algo que cuesta caro","Algo que se rompe fácil","Algo que se lleva en la mochila","Una cosa que se hace en el auto","Algo que se guarda en la heladera","Un regalo de cumpleaños","Algo que se hace antes de dormir","Un lugar para esconderse","Un motivo para discutir","Algo que se ve en una cancha","Algo que molesta de los vecinos","Un tema de conversación incómodo","Algo que se hace con el celular","Algo que se pide en un bar","Una comida de domingo familiar","Algo que se hace en año nuevo","Algo que se usa en un viaje","Una cosa que se hace en una reunión","Un defecto común","Algo que se pone en un sándwich","Un lugar de la ciudad que visita todo el mundo","Algo que se hace en cuarentena","Un ruido molesto","Algo que da sueño","Algo que se cuelga de una pared","Una profesión que ayuda a la gente","Un peligro de la calle","Algo que aparece en un casamiento","Un vicio chiquito","Algo que se hace cuando hay calor"];
+const C3=["Algo que podría estar en una caja misteriosa","Una cosa que es redonda y no es una pelota","Algo que se hace con las manos y no es aplaudir","Algo que empieza con la letra M y se come","Algo que da calor y no es fuego","Un animal que no es mascota ni de granja","Algo que se hace en la oscuridad","Una palabra que suene divertida","Algo que se guarda en un cajón","Una cosa que se hace una vez al año","Algo que nadie quiere recibir","Algo que se pega","Algo que tiene botones y no es ropa","Algo que se cuenta","Una cosa que se repite todos los días","Algo que se dobla","Una cosa que se hace rápido","Algo que hay en un cumpleaños y no es torta","Algo que se regala y no se compra","Un número entre el 1 y el 100","Algo que pesa mucho","Una cosa blanda","Una letra del abecedario","Algo que se hace sin pensar","Algo que se grita","Una palabra de cuatro letras","Una cosa que cabe en un bolsillo","Algo que se hace en silencio","Algo que es mejor chico","Una cosa que da vueltas"];
+const CR=[["Un color","Un animal","Una fruta","Una ciudad"],["Un deporte","Un país","Una bebida","Un número"],["Una comida","Un mes","Un instrumento","Una prenda"],["Un día de la semana","Una verdura","Un oficio","Un transporte"],["Un nombre de mujer","Un nombre de hombre","Una marca","Una película"],["Algo redondo","Algo frío","Algo largo","Algo caliente"],["Una herramienta","Un postre","Un mueble","Una flor"],["Un país de Sudamérica","Un animal salvaje","Un cubierto","Una profesión"],["Algo dulce","Algo salado","Algo picante","Algo ácido"],["Un superhéroe","Un cantante","Un personaje de dibujo","Un futbolista"],["Algo de la cocina","Algo del baño","Algo del living","Algo del garage"],["Una parte del cuerpo","Un hueso","Un órgano","Un dedo"],["Un instrumento de cuerda","Un género musical","Una banda","Una canción"],["Un insecto","Un ave","Un pez","Un reptil"],["Una fruta seca","Un fiambre","Un queso","Una salsa"]];
+const KEY="ovejas-v1";
+let S=load()||fresh();
+function fresh(){return{phase:"setup",teams:[],turn:0,pot:0,used:[],card:null,balance:true,names:""}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const $=id=>document.getElementById(id);
+const COL=["var(--t0)","var(--t1)","var(--t2)"];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function drawCard(){
+  const roll=Math.random();let type;
+  type=roll<.12?"r":roll<.5?1:roll<.8?2:3;
+  // mazo: no repetir
+  const pool=type==="r"?CR.map((x,i)=>"r"+i):({1:C1,2:C2,3:C3}[type]).map((x,i)=>type+"_"+i);
+  let left=pool.filter(k=>!S.used.includes(k));
+  if(!left.length){S.used=S.used.filter(k=>!pool.includes(k));left=pool}
+  const k=left[Math.random()*left.length|0];S.used.push(k);
+  const i=+k.split(/[_r]/).pop();
+  if(type==="r")return{rel:true,pts:3,items:CR[i]};
+  return{rel:false,pts:type,text:({1:C1,2:C2,3:C3}[type])[i]};
+}
+function renderScore(){
+  $("score").innerHTML=S.teams.map((t,i)=>`<div class="team ${S.phase!=="setup"&&S.phase!=="win"&&i===S.turn?"act":""}" style="border-left:8px solid ${COL[i]}"><div><div class="n">${t.name}</div><div class="m">${t.members.length} jug. · meta ${t.target}</div></div><div><div class="p">${t.score}</div><div class="bar"><i style="width:${Math.min(100,t.score/t.target*100)}%"></i></div></div></div>`).join("");
+}
+function render(){
+  renderScore();save();
+  const st=$("stage"),t=S.teams[S.turn],c=S.card;
+  const sheep=n=>"🐑".repeat(n);
+  if(S.phase==="setup"){
+    st.innerHTML=`<div class="setup" style="width:100%"><h2 style="margin:0">Preparar partida</h2>
+    <label>Los 11 jugadores, uno por línea (opcional). Se sortean en equipos de 4, 4 y 3.</label>
+    <textarea id="names" rows="8" placeholder="Ana&#10;Beto&#10;...">${S.names||""}</textarea>
+    <label><input type="checkbox" id="bal" style="width:auto" ${S.balance?"checked":""}> Compensar: el equipo de 3 necesita 8 puntos (los otros 7)</label>
+    <div class="row"><button id="go">Sortear y comenzar</button></div></div>`;
+    $("go").onclick=()=>{
+      const raw=$("names").value.split("\n").map(s=>s.trim()).filter(Boolean);
+      S.names=raw.join("\n");S.balance=$("bal").checked;
+      const ppl=shuffle(raw.length?raw:Array.from({length:11},(_,i)=>"Jugador "+(i+1)));
+      const sizes=[4,4,3];let p=0;
+      S.teams=sizes.map((n,i)=>{const m=ppl.slice(p,p+n);p+=n;return{name:["Ovejas Negras","Lanudas","Corderitos"][i],members:m,score:0,target:S.balance&&n===3?8:7}});
+      // si hay menos de 11 nombres, repartir lo disponible igualmente
+      S.turn=0;S.pot=0;S.used=[];S.phase="ready";render();
+    };
+    return;
+  }
+  if(S.phase==="win"){
+    st.innerHTML=`<div class="big">🏆</div><h2 style="font-size:2.2rem;margin:0">¡Gana ${t.name}!</h2><div>${t.members.join(", ")}</div><button id="again">Nueva partida</button>`;
+    $("again").onclick=()=>{S=fresh();render()};return;
+  }
+  const head=`<div><b>Turno: ${t.name}</b><br><small>${t.members.join(" · ")}</small></div>`;
+  if(S.phase==="ready"){
+    st.innerHTML=`${head}<div class="pot">Acumulado en el turno: ${S.pot}</div><button id="draw" style="font-size:1.4rem">Sacar carta</button>`;
+    $("draw").onclick=()=>{S.card=drawCard();S.phase="card";render()};return;
+  }
+  const cardHtml=c.rel?`<div class="card rel"><div class="sh">⚡ RELÁMPAGO · ${sheep(3)}</div><div>Encadenen las 4 respuestas sin pausa, todos iguales, en ${20} s</div><ol>${c.items.map(x=>`<li>${x}</li>`).join("")}</ol></div>`:`<div class="card"><div class="sh">${sheep(c.pts)}</div><div class="tx">${c.text}: ___</div></div>`;
+  if(S.phase==="card"){
+    st.innerHTML=`${head}${cardHtml}<div class="pot">Acumulado: ${S.pot} · Esta carta vale ${c.pts}</div><button id="cnt" style="font-size:1.4rem">¡Cuenta de tres!</button>`;
+    $("cnt").onclick=startCount;return;
+  }
+  if(S.phase==="count"){
+    st.innerHTML=`${head}${cardHtml}<div class="big" id="num">3</div>`;return;
+  }
+  if(S.phase==="judge"){
+    st.innerHTML=`${head}${cardHtml}${c.rel?`<div class="big" id="tm" style="font-size:4rem">20</div>`:""}<div class="row"><button class="ok" id="hit">✔ Coincidieron todos</button><button class="bad" id="miss">✘ Alguien falló</button></div>`;
+    if(c.rel)startTimer();
+    $("hit").onclick=()=>{clearInterval(window._t);S.pot+=c.pts;S.phase="decide";render()};
+    $("miss").onclick=()=>{clearInterval(window._t);S.phase="fail";render()};return;
+  }
+  if(S.phase==="decide"){
+    const total=t.score+S.pot,win=total>=t.target;
+    st.innerHTML=`${head}<div class="big">+${S.pot}</div><div class="pot">${win?"Con esto alcanzan la meta.":"Plantarse suma "+S.pot+". Arriesgar: si fallan pierden "+S.pot+"."}</div><div class="row"><button class="ok" id="stand">Plantarse y sumar ${S.pot}</button>${win?"":`<button class="sec" id="risk">Arriesgar otra carta</button>`}</div>`;
+    $("stand").onclick=()=>{t.score+=S.pot;S.pot=0;S.card=null;if(t.score>=t.target){S.phase="win"}else{nextTurn()}render()};
+    if($("risk"))$("risk").onclick=()=>{S.card=drawCard();S.phase="card";render()};return;
+  }
+  if(S.phase==="fail"){
+    st.innerHTML=`${head}<div class="big" style="color:var(--bad)">✘</div><div class="pot">${S.pot?"Pierden lo acumulado: "+S.pot:"Sin puntos este turno"}</div><button id="nx">Siguiente equipo</button>`;
+    $("nx").onclick=()=>{S.pot=0;S.card=null;nextTurn();render()};return;
+  }
+}
+function nextTurn(){S.turn=(S.turn+1)%S.teams.length;S.phase="ready"}
+function startCount(){
+  S.phase="count";render();let n=3;const el=()=>$("num");
+  const iv=setInterval(()=>{n--;if(n>0){el().textContent=n}else{clearInterval(iv);if(el())el().textContent="¡YA!";setTimeout(()=>{S.phase="judge";render()},700)}},900);
+}
+function startTimer(){
+  let n=20;clearInterval(window._t);
+  window._t=setInterval(()=>{n--;const e=$("tm");if(!e){clearInterval(window._t);return}e.textContent=n;if(n<=0){clearInterval(window._t);e.style.color="var(--bad)"}},1000);
+}
+$("reset").onclick=()=>{if(confirm("¿Reiniciar la partida?")){S=fresh();render()}};
+if(S.phase==="count")S.phase="card";
+render();
+</script>
+</body>
+</html>
