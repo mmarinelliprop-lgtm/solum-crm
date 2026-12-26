@@ -57,23 +57,22 @@ const CR=[["Un alfajor","Una yerba","Una gaseosa","Una galletita"],["Un cantante
 const KEY="ovejas-v1";
 let S=load()||fresh();
 function lu(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
-function fresh(){return{phase:"setup",teams:[],turn:0,pot:0,used:lu("ovejas-used",[]),card:null,balance:true,names:""}}
+function fresh(){return{phase:"setup",teams:[],turn:0,pot:0,used:lu("ovejas-used2",[]),card:null,balance:true,names:""}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
 const COL=["var(--t0)","var(--t1)","var(--t2)"];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function drawCard(){
-  const roll=Math.random();let type;
-  type=roll<.12?"r":roll<.35?1:roll<.68?2:3;
-  // mazo: no repetir
-  const pool=type==="r"?CR.map((x,i)=>"r"+i):({1:C1,2:C2,3:C3}[type]).map((x,i)=>type+"_"+i);
+  const roll=Math.random();
+  const type=roll<.12?"r":roll<.35?1:roll<.68?2:3;
+  const pool=type==="r"?CR.map(x=>x.join("|")):({1:C1,2:C2,3:C3}[type]);
   let left=pool.filter(k=>!S.used.includes(k));
   if(!left.length){S.used=S.used.filter(k=>!pool.includes(k));left=pool}
-  const k=left[Math.random()*left.length|0];S.used.push(k);try{localStorage.setItem("ovejas-used",JSON.stringify(S.used))}catch(e){}
-  const i=+k.split(/[_r]/).pop();
-  if(type==="r")return{rel:true,pts:3,items:CR[i]};
-  const tx=({1:C1,2:C2,3:C3}[type])[i];return{rel:false,pts:type,text:tx.includes("___")?tx:tx+": ___"};
+  const k=left[Math.random()*left.length|0];S.used.push(k);
+  try{localStorage.setItem("ovejas-used2",JSON.stringify(S.used))}catch(e){}
+  if(type==="r")return{rel:true,pts:3,items:k.split("|")};
+  return{rel:false,pts:type,text:k.includes("___")?k:k+": ___"};
 }
 function renderScore(){
   $("score").innerHTML=S.teams.map((t,i)=>`<div class="team ${S.phase!=="setup"&&S.phase!=="win"&&i===S.turn?"act":""}" style="border-left:8px solid ${COL[i]}"><div><div class="n">${t.name}</div><div class="m">${t.members.length} jug. · meta ${t.target}</div></div><div><div class="p">${t.score}</div><div class="bar"><i style="width:${Math.min(100,t.score/t.target*100)}%"></i></div></div></div>`).join("");
@@ -239,7 +238,7 @@ const COLS=["#ff6b6b","#4dd0e1","#ffd166","#95d5b2","#b794f6","#ff9f1c","#f78fb3
 const KEY="carrera-v1";
 let G=load()||fresh();
 function lu(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
-function fresh(){return{phase:"setup",players:[],turn:0,len:18,board:[],used:lu("carrera-used",{}),cur:null,names:"",res:null}}
+function fresh(){return{phase:"setup",players:[],turn:0,len:18,board:[],used:lu("carrera-used2",{}),cur:null,names:"",res:null}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 const $=id=>document.getElementById(id);
@@ -247,16 +246,16 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function mkBoard(n){let b=[];while(b.length<n+1){let blk=shuffle([0,1,2,3,4,5]);if(b.length&&blk[0]===b[b.length-1])blk.push(blk.shift());b=b.concat(blk)}return b.slice(0,n+1)}
 function draw(cat,type){
-  // 1) preguntas sin usar de la categoría; 2) sin usar de otra categoría; 3) recién ahí reinicia el mazo de ese tipo
-  const free=c=>Q[c][type].map((_,i)=>i).filter(i=>!(G.used[c+type]||[]).includes(i));
+  // No repite ninguna pregunta ya usada (de cualquier jugador); busca en la categoría y luego en las demás.
+  G.used[type]=G.used[type]||[];
+  const free=c=>Q[c][type].filter(it=>!G.used[type].includes(it[0]));
   let c=cat,left=free(c);
   if(!left.length){const o=shuffle([0,1,2,3,4,5].filter(x=>x!==cat)).find(x=>free(x).length);
     if(o!==undefined){c=o;left=free(c)}
-    else{for(let x=0;x<6;x++)G.used[x+type]=[];left=free(c)}}
-  const i=left[Math.random()*left.length|0];
-  (G.used[c+type]=G.used[c+type]||[]).push(i);
-  try{localStorage.setItem("carrera-used",JSON.stringify(G.used))}catch(e){}
-  const it=Q[c][type][i];
+    else{G.used[type]=[];left=free(c)}}
+  const it=left[Math.random()*left.length|0];
+  G.used[type].push(it[0]);
+  try{localStorage.setItem("carrera-used2",JSON.stringify(G.used))}catch(e){}
   if(type==="mc"){const o=shuffle(it.slice(1).map((t,j)=>({t,ok:j===0})));return{cat:c,type,q:it[0],o}}
   return{cat:c,type,q:it[0],a:it[1]}
 }
@@ -283,7 +282,7 @@ function render(){
       const raw=$("c-names").value.split("\n").map(s=>s.trim()).filter(Boolean);
       G.names=raw.join("\n");G.len=+$("c-len").value;
       const ps=shuffle(raw.length?raw:Array.from({length:11},(_,i)=>"Jugador "+(i+1)));
-      G.players=ps.map(n=>({n,pos:0}));G.board=mkBoard(G.len);G.turn=0;G.cur=null;G.phase="pick";render();
+      G.players=ps.map(n=>({n,pos:0}));G.board=mkBoard(G.len);G.turn=0;G.cur=null;G.hist=[];setPick();render();
     };
     return;
   }
@@ -296,7 +295,8 @@ function render(){
   const cat=CATS[G.board[Math.min(pl.pos,G.len)]];
   const head=`${legend()}${board()}${ranking()}<div style="margin-top:8px"><b style="font-size:1.4rem">Turno de ${esc(pl.n)}</b> · casilla ${pl.pos}</div>`;
   if(G.phase==="pick"){
-    el.innerHTML=`${head}<div class="chip" style="background:${cat.c};font-size:1.2rem">${cat.e} ${cat.n}</div><div class="row"><button id="c-mc">Con opciones · avanza 2</button><button id="c-op">Respuesta abierta · avanza 4</button></div>`;
+    el.innerHTML=`${head}<div class="chip" style="background:${cat.c};font-size:1.2rem">${cat.e} ${cat.n}</div><div class="row"><button id="c-mc">Con opciones · avanza 2</button><button id="c-op">Respuesta abierta · avanza 4</button></div>${(G.hist||[]).length?`<button class="sec" id="c-undo">↩ Rehacer turno anterior (${esc(G.players[G.hist[G.hist.length-1].turn].n)})</button>`:""}`;
+    if($("c-undo"))$("c-undo").onclick=undoTurn;
     $("c-mc").onclick=()=>{G.cur=draw(G.board[Math.min(pl.pos,G.len)],"mc");G.res=null;G.phase="mc";render()};
     $("c-op").onclick=()=>{G.cur=draw(G.board[Math.min(pl.pos,G.len)],"op");G.res=null;G.phase="op";render()};return;
   }
@@ -304,22 +304,26 @@ function render(){
   const qcard=`<div class="card"><div class="chip" style="background:${ct.c};display:inline-block">${ct.e} ${ct.n} · ${c.type==="mc"?"+2":"+4"}</div><div class="tx">${esc(c.q)}</div>`;
   if(G.phase==="mc"){
     const done=G.res!==null;
-    el.innerHTML=`${head}${qcard}${c.o.map((o,i)=>`<button class="opt ${done?(o.ok?"good":(G.res===i?"bad":"")):""}" data-i="${i}" ${done?"disabled":""}>${"ABCD"[i,["¿Qué significa \"ñoqui\" en el ámbito laboral?", "Alguien que cobra sin trabajar"],["¿Qué significa \"pucho\"?", "Cigarrillo"],["¿Qué significa \"mufa\"?","Mala suerte o mal humor"],["¿Qué significa \"bancar\"?","Aguantar o apoyar"],["¿Qué significa \"chabón\"?","Tipo, muchacho"]]}) ${esc(o.t)}</button>`).join("")}</div>${done?`<button id="c-next">Continuar</button>`:`<small>Elegí la opción que dice el jugador. La respuesta correcta no se ve hasta ahí.</small>`}`;
+    el.innerHTML=`${head}${qcard}${c.o.map((o,i)=>`<button class="opt ${done?(o.ok?"good":(G.res===i?"bad":"")):""}" data-i="${i}" ${done?"disabled":""}>${"ABCD"[i,["¿Qué significa \"ñoqui\" en el ámbito laboral?", "Alguien que cobra sin trabajar"],["¿Qué significa \"pucho\"?", "Cigarrillo"],["¿Qué significa \"mufa\"?","Mala suerte o mal humor"],["¿Qué significa \"bancar\"?","Aguantar o apoyar"],["¿Qué significa \"chabón\"?","Tipo, muchacho"]]}) ${esc(o.t)}</button>`).join("")}</div>${done?`<button id="c-next">Continuar</button>`:`<button class="sec" id="c-re">🔄 Otra pregunta</button><small>Elegí la opción que dice el jugador. La respuesta correcta no se ve hasta ahí.</small>`}`;
     if(!done)el.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;G.res=i;if(c.o[i].ok)pl.pos+=2;render()});
     else $("c-next").onclick=()=>endTurn();
+    if($("c-re"))$("c-re").onclick=reroll;
     return;
   }
   if(G.phase==="op"){
     const rev=G.res!==null;
-    el.innerHTML=`${head}${qcard}${rev?`<div class="card" style="background:#e8f5e9;margin-top:10px"><small>Respuesta</small><div style="font-size:1.6rem;font-weight:800">${esc(c.a)}</div></div>`:""}</div>${rev?`<div class="row"><button class="ok" id="c-ok">✔ Acierto (+4)</button><button class="bad" id="c-ko">✘ Error</button></div>`:`<button id="c-rev">Revelar respuesta</button><small>El jugador responde en voz alta; después se revela.</small>`}`;
+    el.innerHTML=`${head}${qcard}${rev?`<div class="card" style="background:#e8f5e9;margin-top:10px"><small>Respuesta</small><div style="font-size:1.6rem;font-weight:800">${esc(c.a)}</div></div>`:""}</div>${rev?`<div class="row"><button class="ok" id="c-ok">✔ Acierto (+4)</button><button class="bad" id="c-ko">✘ Error</button></div>`:`<button id="c-rev">Revelar respuesta</button><button class="sec" id="c-re">🔄 Otra pregunta</button><small>El jugador responde en voz alta; después se revela.</small>`}`;
     if(rev){$("c-ok").onclick=()=>{pl.pos+=4;endTurn()};$("c-ko").onclick=()=>endTurn()}
-    else $("c-rev").onclick=()=>{G.res=1;render()};
+    else{$("c-rev").onclick=()=>{G.res=1;render()};$("c-re").onclick=reroll}
   }
 }
+function setPick(){G.snap={turn:G.turn,pos:G.players.map(p=>p.pos)};G.phase="pick"}
+function undoTurn(){const h=G.hist||[];const sn=h.pop();if(!sn)return;G.turn=sn.turn;G.players.forEach((p,i)=>p.pos=sn.pos[i]);G.cur=null;G.res=null;setPick();render()}
+function reroll(){const c=G.cur;G.cur=draw(G.board[Math.min(G.players[G.turn].pos,G.len)],c.type);G.res=null;render()}
 function endTurn(){
   const pl=G.players[G.turn];
   if(pl.pos>=G.len){G.phase="win";render();return}
-  G.turn=(G.turn+1)%G.players.length;G.cur=null;G.res=null;G.phase="pick";render();
+  G.hist=(G.hist||[]);G.hist.push(G.snap);G.turn=(G.turn+1)%G.players.length;G.cur=null;G.res=null;setPick();render();
 }
 let rc=false;$("c-reset").onclick=()=>{const b=$("c-reset");if(!rc){rc=true;b.textContent="¿Seguro? Tocar de nuevo";setTimeout(()=>{rc=false;b.textContent="Reiniciar"},3000)}else{rc=false;b.textContent="Reiniciar";G=fresh();render()}};
 if(["mc","op"].includes(G.phase)&&G.res!==null)G.res=null;
