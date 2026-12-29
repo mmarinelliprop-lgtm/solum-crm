@@ -2592,23 +2592,91 @@ function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id];
 
 // ── Sistema de niveles por facturación del año calendario ANTERIOR (vigente desde 2026) ──
 // El % de comisión es fijo durante todo el año: lo determina lo que el agente facturó el año pasado.
-// Vendedores del equipo (sin Martina, sin Kito): 50% hasta $40.000 → 60% hasta $50.000 → 70% en adelante
-// Kito: % fijo (60%), objetivo propio distinto
+// Vendedores del equipo (sin Martina, sin Franco): 50% hasta $40.000 → 60% hasta $50.000 → 70% en adelante
+// ("sistema del 50%"/escalera). Martina y Franco tienen % fijo todo el año, sin escalera.
+// Estos valores son la base histórica (2026) y quedan fijos: desde 2027 el objetivo y el viaje de
+// quien está en la escalera dependen del nivel (ver objetivoProximoNivelUSD/viajeUmbralVendedor),
+// salvo que se cargue un valor puntual en OBJETIVOS_VENDEDOR_POR_ANIO.
 const OBJETIVOS_VENDEDOR_BASE = { 'Martina':75000, 'Kito':40000, 'Franco':50000, 'Luli':10000, 'Joaquin':10000 }; // resto: 30000 — Luli/Joaquin entraron en el último cuatrimestre, objetivo proporcional
 const OBJETIVO_EQUIPO_ANUAL = 180000; // suma facturación bruta de todo el equipo, sin Martina
-const VIAJE_UMBRAL_ESPECIAL = { 'Kito':45000, 'Martina':85000, 'Franco':56000, 'Luli':14000, 'Joaquin':14000 }; // resto (sistema del 50%): 34000
+const VIAJE_UMBRAL_ESPECIAL = { 'Kito':45000, 'Martina':85000, 'Franco':56000, 'Luli':14000, 'Joaquin':14000 }; // resto (sistema del 50%): 34000 — vale hasta 2026, ver nota arriba
+
+// Primer año en que el objetivo/viaje de la escalera se calcula por nivel en vez de usar las
+// constantes fijas de arriba.
+const SISTEMA_NUEVO_DESDE_ANIO = 2027;
+
+// Sistema de comisión por año: 'fijo' (% constante, sin escalera) o 'escalera' (50%→60%→70% según
+// facturación). Si un agente no tiene override para un año puntual, hereda el del año anterior.
+// Kito tuvo % fijo hasta 2026; para 2027 pasa a la escalera (no llegó al objetivo del 60% en 2026).
+const SISTEMA_POR_ANIO = { 2027: { 'Kito':'escalera' } };
+function sistemaVendedor(agente, anio){
+  const n = normAgente(agente);
+  if(n==='Martina' || n==='Franco') return 'fijo';
+  for(let a=anio; a>=2026; a--){ if(SISTEMA_POR_ANIO[a]?.[n]) return SISTEMA_POR_ANIO[a][n]; }
+  return n==='Kito' ? 'fijo' : 'escalera';
+}
+
+// Nivel/% con que un vendedor de la escalera ARRANCA un año dado, cuando no corresponde calcularlo
+// solo por la facturación del año anterior (pase de sistema, ajuste puntual acordado con Martu, etc.)
+const NIVEL_INICIO_POR_ANIO = { 2027: {
+  'Kito':0.50, 'Vicky':0.60, 'Manu':0.70, 'Luli':0.50, 'Joaquin':0.50, 'Marce':0.50, 'Ceci':0.50
+} };
+
+// Objetivo de EMPRESA según el nivel con que se arranca el año, en la escalera del 50%: 30.000 en
+// 50%, 40.000 en 60%, 50.000 en 70% (mismos montos que ya regían fijo para Kito/Franco/"resto").
+// Es el primer hito del año, antes del viaje y antes del pase de nivel.
+const OBJETIVO_POR_NIVEL_USD = { 0.50:30000, 0.60:40000, 0.70:50000 };
+function objetivoPorNivelUSD(pctInicio){
+  return OBJETIVO_POR_NIVEL_USD[pctInicio] ?? 30000;
+}
+// Objetivo de "próximo nivel" (pase de sistema): cuánto hay que facturar para subir de nivel —
+// es un hito DISTINTO del objetivo de empresa, que viene después del viaje. En el nivel máximo
+// (70%) no hay pase de nivel — si hace falta un objetivo propio ahí, se carga en
+// OBJETIVOS_VENDEDOR_POR_ANIO (ver ejemplo de Manu en 2027).
+function objetivoProximoNivelUSD(pctInicio){
+  if(pctInicio < 0.60) return 40000;
+  if(pctInicio < 0.70) return 50000;
+  return null;
+}
 
 // Objetivo anual de facturación por año (pisa al base solo para ese año). Los meses se cargan en Seguimiento.
-const OBJETIVOS_VENDEDOR_POR_ANIO = { 2027: { 'Manu':64000 } };
+// El 64.000 que tenía Manu acá era en realidad su objetivo PERSONAL (ver OBJETIVO_PERSONAL_POR_ANIO
+// más abajo) cargado antes de que existiera ese campo separado — al 70% le corresponde el objetivo
+// de empresa estándar (objetivoPorNivelUSD), por eso queda vacío.
+const OBJETIVOS_VENDEDOR_POR_ANIO = { 2027: {} };
 function objetivoBaseVendedor(agente, anio){
   const n = normAgente(agente);
-  const porAnio = OBJETIVOS_VENDEDOR_POR_ANIO[anio || segAnioActivo]?.[n];
+  const a = anio || segAnioActivo;
+  const porAnio = OBJETIVOS_VENDEDOR_POR_ANIO[a]?.[n];
   if(porAnio !== undefined) return porAnio;
+  if(a>=SISTEMA_NUEVO_DESDE_ANIO && sistemaVendedor(n, a)==='escalera'){
+    return objetivoPorNivelUSD(nivelInicioAnio(n, a));
+  }
   return OBJETIVOS_VENDEDOR_BASE[n] !== undefined ? OBJETIVOS_VENDEDOR_BASE[n] : 30000;
 }
-function viajeUmbralVendedor(agente){
+// Objetivo personal: el que se pone el propio asesor, puede diferir del de la empresa (objetivoBaseVendedor).
+// Null si no tiene uno propio cargado.
+const OBJETIVO_PERSONAL_POR_ANIO = { 2027: {
+  'Kito':50000, 'Luli':50000, 'Joaquin':35000, 'Manu':64000, 'Marce':50000, 'Vicky':60000, 'Ceci':45000
+} };
+function objetivoPersonalVendedor(agente, anio){
   const n = normAgente(agente);
-  return VIAJE_UMBRAL_ESPECIAL[n] !== undefined ? VIAJE_UMBRAL_ESPECIAL[n] : 34000;
+  const v = OBJETIVO_PERSONAL_POR_ANIO[anio || segAnioActivo]?.[n];
+  return v !== undefined ? v : null;
+}
+// Viaje/premio especial: SIEMPRE dependió del nivel — es el objetivo de ese nivel más lo que hace
+// falta facturar de más para dejarle a la empresa (Solum + Martu) $2.000 extra, con los que se paga
+// el viaje (a mayor %, el vendedor se queda con más de cada peso extra, así que hace falta facturar
+// más para dejarle esos mismos $2.000 a la empresa). Montos redondos confirmados por nivel — para
+// niveles sin monto confirmado (ej. el 80% fijo de Martina) se calcula con la fórmula.
+const VIAJE_POR_NIVEL_USD = { 0.50:34000, 0.60:45000, 0.70:56000 };
+function viajeUmbralVendedor(agente, anio){
+  const n = normAgente(agente);
+  const a = anio || segAnioActivo;
+  if(a < SISTEMA_NUEVO_DESDE_ANIO) return VIAJE_UMBRAL_ESPECIAL[n] !== undefined ? VIAJE_UMBRAL_ESPECIAL[n] : 34000;
+  const pct = nivelInicioAnio(n, a);
+  if(VIAJE_POR_NIVEL_USD[pct] !== undefined) return VIAJE_POR_NIVEL_USD[pct];
+  return Math.round(objetivoBaseVendedor(n, a) + 2000/(1-pct));
 }
 // Ganancia que se lleva el vendedor (o Martina en sus propias operaciones)
 function gananciaVendedor(op){
@@ -2633,11 +2701,15 @@ function nivelPorFacturacion(facturacion){
   if(facturacion>=40000) return 0.60;
   return 0.50;
 }
-// Nivel con que el agente arranca el año (heredado del cierre del año calendario anterior)
+// Nivel con que el agente arranca el año: por defecto, heredado del cierre del año calendario
+// anterior — salvo override puntual (NIVEL_INICIO_POR_ANIO) o sistema fijo (sin escalera).
 function nivelInicioAnio(agente, anio){
   const n = normAgente(agente);
   if(n==='Martina') return COMISIONES['Martina']||0.80;
-  if(n==='Kito') return COMISIONES['Kito']||0.60;
+  if(n==='Franco') return 0.70;
+  const override = NIVEL_INICIO_POR_ANIO[anio]?.[n];
+  if(override !== undefined) return override;
+  if(sistemaVendedor(n, anio)==='fijo') return COMISIONES[n] || 0.60;
   return nivelPorFacturacion(facturacionAnioDeAgente(n, anio-1));
 }
 // Facturación acumulada del agente en ESTE año, antes de la operación actual
@@ -2654,8 +2726,8 @@ function facturacionAcumuladaPrevia(agente, anio, operacionActual){
 function pctVigenteNivel(agente, anio, operacionActual){
   const n = normAgente(agente);
   if(n==='Martina') return COMISIONES['Martina']||0.80;
-  if(n==='Kito') return COMISIONES['Kito']||0.60;
   if(n==='Franco') return 0.70; // fijo, no entra en la escalera del equipo
+  if(sistemaVendedor(n, anio)==='fijo') return nivelInicioAnio(n, anio);
   const inicio = nivelInicioAnio(n, anio);
   const tieneUbicacion = operacionActual && operacionActual.id!==undefined && operacionActual.mes!==undefined;
   const porAcumulado = nivelPorFacturacion(tieneUbicacion ? facturacionAcumuladaPrevia(n, anio, operacionActual) : facturacionAnioDeAgente(n, anio));
@@ -2674,18 +2746,17 @@ function estadoNivelVendedor(agente, anio){
   const facturacion = facturacionAnioDeAgente(n, anio);
   const pctActual = pctVigenteNivel(n, anio, null);
   let objetivoActual, siguienteNivel;
-  if(n==='Martina' || n==='Kito'){
-    // % de comisión fijo (no escala), pero sí tienen objetivo propio de facturación (para el viaje)
-    const objBase = objetivoBaseVendedor(n);
+  if(sistemaVendedor(n, anio)==='fijo'){
+    // % de comisión fijo (no escala), pero sí tiene objetivo propio de facturación (para el viaje)
+    const objBase = objetivoBaseVendedor(n, anio);
     objetivoActual = facturacion < objBase ? objBase : null;
     siguienteNivel = null;
   } else {
     // objetivoActual/siguienteNivel reflejan el progreso de ESTE año hacia el nivel del año QUE VIENE
-    if(pctActual>=0.70){ objetivoActual=null; siguienteNivel=null; }
-    else if(pctActual>=0.60){ objetivoActual=50000; siguienteNivel=0.70; }
-    else { objetivoActual=40000; siguienteNivel=0.60; }
+    objetivoActual = objetivoProximoNivelUSD(pctActual);
+    siguienteNivel = pctActual>=0.70 ? null : (pctActual>=0.60 ? 0.70 : 0.60);
   }
-  const umbralViaje = viajeUmbralVendedor(n);
+  const umbralViaje = viajeUmbralVendedor(n, anio);
   const viajeGanado = facturacion>=umbralViaje;
   return {facturacion, objetivoActual, pctActual, siguienteNivel, umbralViaje, viajeGanado};
 }
@@ -3691,7 +3762,7 @@ function abrirFichaAsesor(nombre){
   const pctObjFacturacion = Math.min(100, Math.round(facturado/objFacturacion*100));
 
   // Progreso hacia el viaje/premio especial
-  const umbralViajeF = viajeUmbralVendedor(nombre);
+  const umbralViajeF = viajeUmbralVendedor(nombre, anioF);
   const viajeGanadoF = facturado >= umbralViajeF;
   const pctViajeF = Math.min(100, Math.round(facturado/umbralViajeF*100));
 
@@ -5517,7 +5588,7 @@ function renderSeguimiento(){
   const est = estadoNivelVendedor(vendedor, anioSeg);
   const facPorCobrar = facPorCobrarDeAgente(vendedor);
   const objetivoBase = objetivoBaseVendedor(vendedor, anioSeg);
-  const premioViaje = viajeUmbralVendedor(vendedor);
+  const premioViaje = viajeUmbralVendedor(vendedor, anioSeg);
   const mesHoy = segMesActivo || (new Date().getMonth()+1);
   const dMes = getSegMes(vendedor, mesHoy, anioSeg);
 
@@ -5625,11 +5696,11 @@ function renderSeguimiento(){
   // ── Tablero KPI unificado: financiero global · mes en curso / acumulado anual · embudos ──
   const kpiEl = document.getElementById('seg-kpi-unificado');
   if(kpiEl){
-    // Vendedores del "sistema del 50%" (todos salvo Martina y Kito, que tienen % fijo) tienen además
-    // dos hitos de escalera: pase a 60% ($40.000) y a 70% ($50.000) de facturación acumulada. Una vez
-    // cumplidos objetivo/viaje, la barra sigue mostrando progreso hacia el próximo hito en vez de
-    // quedar "llena" — el escalado siempre llega hasta el hito más alto que todavía aplica.
-    const enEscalera50 = vendedor!=='Martina' && vendedor!=='Kito';
+    // Vendedores en el sistema del 50% (escalera) tienen además dos hitos: pase a 60% ($40.000) y
+    // a 70% ($50.000) de facturación acumulada. Una vez cumplidos objetivo/viaje, la barra sigue
+    // mostrando progreso hacia el próximo hito en vez de quedar "llena" — el escalado siempre llega
+    // hasta el hito más alto que todavía aplica.
+    const enEscalera50 = sistemaVendedor(vendedor, anioSeg)==='escalera';
     const NIVEL60_UMBRAL = 40000, NIVEL70_UMBRAL = 50000;
     const scaleMax = Math.max(est.facturacion, objetivoBase, premioViaje, enEscalera50?NIVEL70_UMBRAL:0) || 1;
     const pctFactScale = Math.min(100, Math.round(est.facturacion/scaleMax*100));
