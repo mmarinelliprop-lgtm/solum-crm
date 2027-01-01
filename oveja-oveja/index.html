@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Juegos de la juntada</title>
-<meta name="claude:search" content="Dos juegos de fiesta con humor y cultura argentina para grupos de amigos. Ovejas en Sintonía es un party game de cartas por equipos donde hay que coincidir en la respuesta; La Carrera Criolla es una trivia en tablero para jugadores individuales con categorías de TV, rock, fútbol, comida, historia y lunfardo.">
+<meta name="claude:search" content="Tres juegos de fiesta con humor y cultura argentina para grupos de amigos. Ovejas en Sintonía es un party game de cartas por equipos donde hay que coincidir; La Carrera Criolla es una trivia en tablero para jugadores individuales; Sonó el Tema es un programa de TV musical por equipos donde hay que adivinar temas, años y artistas con enlaces a YouTube.">
 <style>
 :root{--bg:#14213d;--card:#fdf8ec;--ink:#1b1b1b;--acc:#fca311;--ok:#2a9d5c;--bad:#d1495b;--mut:#8d99ae;--t0:#e63946;--t1:#2a9d8f;--t2:#8e6bd1}
 *{box-sizing:border-box}
@@ -39,17 +39,18 @@ small{color:var(--mut)}
 @media(max-width:640px){.score{grid-template-columns:1fr}.team{display:flex;align-items:center;justify-content:space-between}}
 .gbtn{display:flex;flex-direction:column;gap:8px;align-items:center;width:280px;padding:24px;background:#1d2e57;color:#fff;border:3px solid var(--acc);text-align:center}.gbtn small{color:#cdd5e6;font-weight:400}[hidden]{display:none!important}
 .board{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;width:100%}.cell{border-radius:10px;min-height:54px;min-width:0;padding:3px;font-size:.7rem;font-weight:800;color:#fff;text-align:left}.tok{display:inline-flex;width:20px;height:20px;border-radius:50%;font-size:.65rem;align-items:center;justify-content:center;color:#111;font-weight:900;margin:1px;border:2px solid #0006}.tok.act{outline:3px solid #fff}.opt{display:block;width:100%;text-align:left;margin:6px 0;background:#fff;border:2px solid #ccc;color:#111}.opt.good{background:#2a9d5c;color:#fff}.opt.bad{background:#d1495b;color:#fff}.chip{border-radius:20px;padding:4px 12px;color:#fff;font-weight:800;font-size:.8rem}
+.lnk{display:inline-block;margin-top:10px;background:#c4302b;color:#fff;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:12px}
 </style>
 </head>
 <body>
 <main id="menu"><h1 style="font-size:2rem;text-align:center;margin-top:30px">🇦🇷 Juegos de la juntada</h1><p style="text-align:center;color:#cdd5e6">Elegí a qué jugar</p>
 <div class="row" style="align-items:stretch">
 <button class="gbtn" data-go="ovejas"><span style="font-size:2.4rem">🐑</span><b>Ovejas en Sintonía</b><small>Dos equipos, una consigna: todos tienen que decir lo mismo.</small></button>
-<button class="gbtn" data-go="carrera"><span style="font-size:2.4rem">🏁</span><b>La Carrera Criolla</b><small>Trivia argentina en tablero. Cada uno corre por su cuenta.</small></button></div></main><main id="g1" hidden>
+<button class="gbtn" data-go="carrera"><span style="font-size:2.4rem">🏁</span><b>La Carrera Criolla</b><small>Trivia argentina en tablero. Cada uno corre por su cuenta.</small></button><button class="gbtn" data-go="musica"><span style="font-size:2.4rem">🎶</span><b>Sonó el Tema</b><small>Programa de TV musical: adivinar temas, años y artistas por equipos.</small></button></div></main><main id="g1" hidden>
 <header style="display:flex;justify-content:space-between;align-items:center"><h1>🐑 Ovejas en Sintonía</h1><span style="display:flex;gap:8px"><button class="sec back" style="padding:8px 14px">← Menú</button><button class="sec" id="reset" style="padding:8px 14px">Reiniciar</button></span></header>
 <div id="score" class="score"></div>
 <div id="stage" class="stage"></div>
-</main><main id="g2" hidden><header style="display:flex;justify-content:space-between;align-items:center"><h1>🏁 La Carrera Criolla</h1><span style="display:flex;gap:8px"><button class="sec back" style="padding:8px 14px">← Menú</button><button class="sec" id="c-reset" style="padding:8px 14px">Reiniciar</button></span></header><div id="c-stage" class="stage"></div></main><script>(()=>{
+</main><main id="g2" hidden><header style="display:flex;justify-content:space-between;align-items:center"><h1>🏁 La Carrera Criolla</h1><span style="display:flex;gap:8px"><button class="sec back" style="padding:8px 14px">← Menú</button><button class="sec" id="c-reset" style="padding:8px 14px">Reiniciar</button></span></header><div id="c-stage" class="stage"></div></main><main id="g3" hidden><header style="display:flex;justify-content:space-between;align-items:center"><h1>🎶 Sonó el Tema</h1><span style="display:flex;gap:8px"><button class="sec back" style="padding:8px 14px">← Menú</button><button class="sec" id="m-reset" style="padding:8px 14px">Reiniciar</button></span></header><div id="m-score" class="score"></div><div id="m-stage" class="stage"></div></main><script>(()=>{
 const C1=["Un baile típico argentino", "Una bebida que se toma con mate", "El mate se toma con ___", "Un asado sin ___ no es asado", "El alfajor más famoso: ___", "La pizza argentina de masa gruesa se llama ___", "Una comida típica de invierno en Argentina", "Una carne típica del asado", "Un país vecino de Argentina", "Una cumbia que suena en toda fiesta", "Algo típico del 25 de Mayo", "Algo que se grita en la cancha", "Algo que se come en Navidad", "Un clásico del domingo", "Algo típico de una casa argentina", "Un personaje de Mafalda", "Un baile de casamiento", "Un alimento que hay en toda heladera argentina", "Algo que se lleva a una casa ajena", "Una golosina", "Algo que se toma en verano", "Un lugar para una primera cita", "Un regalo para el Día del Padre", "Algo que se hace los sábados a la noche", "Una película de Navidad", "Un programa de cocina", "Algo que se compra en el chino", "Una marca de auto", "Una app que usás todos los días", "Una excusa para faltar al trabajo", "Una serie de Netflix", "Un tema de Spinetta"];
 const C2=["Una novela adolescente argentina de los 2000", "Un programa de Telefe de los 90", "Un personaje de Casados con hijos", "Un personaje de Chiquititas", "Un conductor de TV argentino", "Un cantante de rock nacional", "Una banda de rock nacional", "Una canción de Soda Stereo", "Un tema de cumbia que suena en los casamientos", "Una película argentina", "Un actor argentino", "Una actriz argentina", "Algo que se pide en una parrilla", "Un corte de carne", "Un sabor de alfajor", "Una golosina del kiosco de la infancia", "Algo que se hace antes de comer el asado", "El postre de la parrilla", "Algo que se hace en una previa", "Un tema de karaoke", "Un lugar de veraneo en la costa", "Una excusa para no ir a una juntada", "Algo que dice un taxista", "Algo que te dice tu mamá al salir de casa", "Algo que decía tu abuela", "Algo que se hace en la sobremesa", "Algo que se hace en un cumpleaños argentino", "Una frase de la cancha", "Lo que se pide en una pizzería de barrio", "Algo que se hace en Bariloche", "Un dulce que se come con mate", "Algo que se compra en el kiosco", "Un trámite que odiás", "Un motivo para cortar la calle", "Un personaje de Los Simpsons", "Un dibujo animado de los 90", "Un videojuego de la infancia", "Un jugador de la selección argentina", "Una marca de gaseosa", "Una marca de galletitas", "Una marca de yerba", "Un supermercado", "Un diario argentino", "Una provincia argentina", "Una ciudad turística argentina", "Un feriado argentino", "Una comida de la abuela", "Un clásico de los bodegones", "Una frase de oficina argentina", "Un apodo de futbolista", "Al que madruga ___", "Más vale tarde ___", "Camarón que se duerme ___", "A caballo regalado ___", "En casa de herrero ___", "Perro que ladra ___", "El que se fue a Sevilla ___", "Tirar la casa ___", "Mucho ruido ___", "Hecha la ley ___", "No hay mal ___", "A mal tiempo ___", "Ojos que no ven ___", "Dime con quién andas ___", "Cría cuervos ___", "Zapatero ___", "Estar en pampa ___", "Muchachos, ahora nos volvimos a ilusionar ___", "Gilda: no me arrepiento ___"];
 const C3=["Algo que se escucha en un colectivo","Lo que se dice cuando se corta la luz","Algo que se hace en el ascensor","Lo primero que se hace al llegar a una casa","Lo que se dice cuando se te cae algo","Una frase de Susana Giménez","Una frase de Mirtha Legrand","Algo que se hace el 31 de diciembre","Un motivo para llegar tarde a un asado","Una muletilla argentina","Una palabra argentina que no se entiende afuera","Un insulto cariñoso","Algo que se hace en una juntada","El peor momento para que se corte internet","Algo que se hace en la fila del banco","Algo que extrañás cuando viajás al exterior","Algo que siempre sube","Un tema de conversación en una reunión familiar","Algo que se guarda debajo del colchón","Un lugar al que se salía de joven","Algo que se pide en la verdulería","Una palabra argentina que empieza con CH","Un lugar donde nunca hay señal","Algo que no puede faltar en una fiesta de 15","Algo de los 90 que ya no existe","Un juguete de los 90","Una marca de zapatillas de los 90","Algo que se hacía antes de tener celular","Lo que decía tu madre cuando llegabas tarde","Un programa de los domingos","Algo que se hace en un viaje en auto familiar","Una cosa que se dice en un brindis","Algo que se hace cuando hay paro de colectivos","Un olor típico de una casa argentina","Una canción que todos saben cantar"];
@@ -347,9 +348,175 @@ let rc=false;$("c-reset").onclick=()=>{const b=$("c-reset");if(!rc){rc=true;b.te
 if(["mc","op"].includes(G.phase)&&G.res!==null)G.res=null;
 render();
 })();
+</script><script>(()=>{
+// t: título, a: artista, y: año, c: 3 pistas (de la más difícil a la más fácil), q: búsqueda opcional para YouTube
+const SONGS=[
+{t:"De música ligera",a:"Soda Stereo",y:1990,c:["Es de un disco de 1990 llamado Canción Animal","La banda argentina se separó en 1997 y volvió en 2007","El cantante era Gustavo Cerati"]},
+{t:"Cuando pase el temblor",a:"Soda Stereo",y:1985,c:["Es del disco Nada personal, de 1985","Es de una banda argentina de los 80","El cantante era Gustavo Cerati"]},
+{t:"Demoliendo hoteles",a:"Charly García",y:1984,c:["Es de un disco de 1984","El disco se llama igual que el tema","Su autor fue parte de Sui Generis y Serú Girán"]},
+{t:"Y dale alegría a mi corazón",a:"Fito Páez",y:1992,c:["Es del disco más vendido de su autor, de 1992","El disco se llama El amor después del amor","Su autor nació en Rosario"]},
+{t:"La balsa",a:"Los Gatos",y:1967,c:["Es considerado el primer gran éxito del rock nacional","Su autor principal fue Litto Nebbia","El título es algo que flota sobre el agua"]},
+{t:"Muchacha ojos de papel",a:"Almendra",y:1969,c:["Es de un disco de 1969","Su autor es Luis Alberto Spinetta","La banda se llamaba como un fruto seco"]},
+{t:"Matador",a:"Los Fabulosos Cadillacs",y:1993,c:["Es de un disco de 1993 llamado Vasos vacíos","Es de una banda argentina de ska y rock","Su cantante es Vicentico"]},
+{t:"Lamento boliviano",a:"Los Enanitos Verdes",y:1994,c:["Es del disco Big Bang, de 1994","La banda es de Mendoza","Su cantante fue Marciano Cantero"]},
+{t:"Color esperanza",a:"Diego Torres",y:1999,c:["Es un hit de 1999","Su cantante es hijo de la actriz Lolita Torres","El título nombra un color y un sentimiento"]},
+{t:"Muchachos, ahora nos volvimos a ilusionar",a:"La Mosca",y:2022,q:"Muchachos ahora nos volvimos a ilusionar La Mosca",c:["Es una canción de cancha de 2022","Se hizo famosa por un Mundial","Empieza con la palabra Muchachos"]},
+{t:"Mi Buenos Aires querido",a:"Carlos Gardel",y:1934,c:["Salió en una película de 1934","Es un tango","Su cantante es el Zorzal Criollo"]},
+{t:"Por una cabeza",a:"Carlos Gardel",y:1935,c:["Es un tango de 1935","Habla de carreras de caballos","Suena en la película Perfume de mujer"]},
+{t:"Adiós Nonino",a:"Astor Piazzolla",y:1959,c:["Fue compuesto en 1959, tras la muerte del padre del autor","Se toca con bandoneón","Su autor es Astor Piazzolla"]},
+{t:"La cumparsita",a:"Gerardo Matos Rodríguez",y:1916,c:["Es un tango compuesto en 1916","Su autor es uruguayo","Es probablemente el tango más famoso del mundo"]},
+{t:"Alfonsina y el mar",a:"Mercedes Sosa",y:1969,q:"Alfonsina y el mar Mercedes Sosa",c:["Fue compuesta en 1969 por Ariel Ramírez y Félix Luna","Habla de una poeta argentina","La cantó Mercedes Sosa"]},
+{t:"Bohemian Rhapsody",a:"Queen",y:1975,c:["Tiene una parte que parece una ópera","Es de una banda británica","Su cantante fue Freddie Mercury"]},
+{t:"Smells Like Teen Spirit",a:"Nirvana",y:1991,c:["Fue el himno del grunge","Es de una banda de Estados Unidos","Su líder fue Kurt Cobain"]},
+{t:"Livin' la vida loca",a:"Ricky Martin",y:1999,c:["Fue un hit mundial de 1999","Su cantante es de Puerto Rico","Lo canta Ricky Martin"]},
+{t:"Wannabe",a:"Spice Girls",y:1996,c:["Es de un grupo femenino británico de los 90","Eran cinco integrantes","Se llaman como las especias"]},
+{t:"Despacito",a:"Luis Fonsi",y:2017,c:["Fue el video más visto de YouTube durante años","Participa Daddy Yankee","Es de Luis Fonsi"]},
+{t:"Hijo de la luna",a:"Mecano",y:1986,c:["Es de una banda española de los 80","La cantante es Ana Torroja","El título nombra al satélite de la Tierra"]},
+{t:"La tortura",a:"Shakira",y:2005,c:["Es un dúo de 2005","Participa Alejandro Sanz","La canta una colombiana"]},
+{t:"Aserejé",a:"Las Ketchup",y:2002,c:["Fue un hit mundial de 2002 con baile","Las cantantes eran tres hermanas españolas","Las Ketchup"]},
+{t:"Bailando",a:"Enrique Iglesias",y:2014,c:["Es un hit de 2014","Participan Descemer Bueno y Gente de Zona","Lo canta Enrique Iglesias"]},
+{t:"Imagine",a:"John Lennon",y:1971,c:["Es un himno por la paz de 1971","Su autor había estado en una banda de Liverpool","John Lennon"]},
+{t:"Yesterday",a:"The Beatles",y:1965,c:["Es una de las canciones más versionadas de la historia","Es de 1965","Es de The Beatles"]},
+{t:"Sweet Child o' Mine",a:"Guns N' Roses",y:1987,c:["Tiene uno de los riffs de guitarra más famosos","Es de una banda de Los Ángeles","El cantante es Axl Rose"]},
+{t:"Livin' on a Prayer",a:"Bon Jovi",y:1986,c:["Es un clásico del rock de 1986","Es de una banda de Nueva Jersey","El cantante es Jon Bon Jovi"]},
+{t:"Gangnam Style",a:"PSY",y:2012,c:["Fue el primer video en llegar a mil millones de vistas","Es de 2012","Es de un cantante coreano"]},
+{t:"Vivir mi vida",a:"Marc Anthony",y:2013,c:["Es una salsa de 2013","Es versión de una canción de Algérie de Khaled","Es de Marc Anthony"]}
+];
+// preguntas sobre artistas: [pregunta, respuesta]
+const FACTS=[
+["¿Qué banda formó Gustavo Cerati?","Soda Stereo"],["¿Cómo se llamaba el cantante de Queen?","Freddie Mercury"],["¿Quién lideraba Nirvana?","Kurt Cobain"],["¿Cuántas integrantes tenían las Spice Girls?","Cinco"],["¿De qué país es Shakira?","Colombia"],["¿De qué país es la banda Mecano?","España"],["¿De qué país es Ricky Martin?","Puerto Rico"],["¿Qué banda británica canta \"Yesterday\"?","The Beatles"],["¿Qué instrumento tocaba Astor Piazzolla?","Bandoneón"],["¿Qué cantante es conocido como \"el Zorzal Criollo\"?","Carlos Gardel"],["¿Qué dúo formaron Charly García y Nito Mestre?","Sui Generis"],["¿En qué ciudad nació Fito Páez?","Rosario"],["¿Quién compuso \"Imagine\" en su etapa solista?","John Lennon"],["¿Cómo se llama el cantante de Guns N' Roses?","Axl Rose"],["¿Qué cantante participó con Luis Fonsi en \"Despacito\"?","Daddy Yankee"],["¿De qué país es PSY, el de \"Gangnam Style\"?","Corea del Sur"],["¿Cómo se llama la cantante de Mecano?","Ana Torroja"],["¿Quién lideraba Almendra?","Luis Alberto Spinetta"],["¿Quién participó con Shakira en \"La tortura\"?","Alejandro Sanz"],["¿De qué provincia es la banda Los Enanitos Verdes?","Mendoza"]
+];
+const TYPES={tema:{n:"Adiviná el tema",e:"🎵"},anio:{n:"¿De qué año es?",e:"📅"},artista:{n:"Preguntas del artista",e:"🎤"},orden:{n:"Ordená por año",e:"🧩"}};
+const PTS={tema:[3,2,1],anio:[2],artista:[2],orden:[3]};
+const DN=["Equipo 1","Equipo 2","Equipo 3","Equipo 4","Equipo 5"];
+const COLS=["#e63946","#2a9d8f","#8e6bd1","#f4a261","#e9c46a"];
+const KEY="musica-v1",UK="musica-used",CK="musica-cfg";
+const lu=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yt=s=>"https://www.youtube.com/results?search_query="+encodeURIComponent(s.q||(s.a+" "+s.t));
+let M=lu(KEY,null)||fresh();
+function fresh(){const k=lu(CK,{});return{phase:"setup",cfg:k.cfg||null,names:k.names||"",teams:[],total:12,r:0,sched:[],rd:null,clue:0,cur:0,tried:0,reveal:false,done:false}}
+function used(){return lu(UK,{songs:[],facts:[]})}
+function pickSongs(n,used_){ // devuelve n canciones no usadas
+  let u=used_.songs,left=SONGS.map((_,i)=>i).filter(i=>!u.includes(i));
+  if(left.length<n){u=[];left=SONGS.map((_,i)=>i)}
+  const ch=shuffle(left).slice(0,n);used_.songs=u.concat(ch);return ch;
+}
+function build(type){
+  const U=used();let rd={type};
+  if(type==="tema"||type==="anio"){rd.s=pickSongs(1,U)[0]}
+  else if(type==="artista"){let u=U.facts,left=FACTS.map((_,i)=>i).filter(i=>!u.includes(i));if(!left.length){u=[];left=FACTS.map((_,i)=>i)}const i=left[Math.random()*left.length|0];U.facts=u.concat([i]);rd.f=i}
+  else if(type==="orden"){
+    for(let k=0;k<30;k++){const c=pickSongs(3,{songs:[]}).map(i=>i);const ys=c.map(i=>SONGS[i].y);if(new Set(ys).size===3&&Math.min(Math.abs(ys[0]-ys[1]),Math.abs(ys[1]-ys[2]),Math.abs(ys[0]-ys[2]))>=3){rd.o=c;break}}
+    if(!rd.o)rd.o=pickSongs(3,{songs:[]});
+    U.songs=U.songs.concat(rd.o.filter(i=>!U.songs.includes(i)));
+  }
+  sv(UK,U);return rd;
+}
+function startRound(){
+  const type=M.sched[M.r];M.rd=build(type);M.clue=0;M.cur=M.r%M.teams.length;M.tried=0;M.reveal=false;M.done=false;render();
+}
+function pts(){const t=M.rd.type;return t==="tema"?PTS.tema[Math.min(M.clue,2)]:PTS[t][0]}
+function answerText(){
+  const r=M.rd;
+  if(r.type==="tema"){const s=SONGS[r.s];return`${s.t} — ${s.a} (${s.y})`}
+  if(r.type==="anio"){const s=SONGS[r.s];return`${s.y}`}
+  if(r.type==="artista")return FACTS[r.f][1];
+  const o=r.o.slice().sort((a,b)=>SONGS[a].y-SONGS[b].y);
+  return o.map(i=>`${"ABC"[r.o.indexOf(i)]}: ${SONGS[i].t} (${SONGS[i].y})`).join(" → ");
+}
+function link(s,label){return`<a class="lnk" href="${yt(s)}" target="_blank" rel="noopener">▶ ${label}</a>`}
+function render(){
+  sv(KEY,M);const el=$("m-stage"),sc=$("m-score");if(!el)return;
+  sc.style.setProperty("--c",M.teams.length<=3?Math.max(2,M.teams.length):2);
+  sc.innerHTML=M.phase==="setup"?"":M.teams.map((t,i)=>`<div class="team ${M.phase==="round"&&!M.done&&M.cur===i?"act":""}" style="border-left:8px solid ${COLS[i]}"><div><div class="n">${esc(t.name)}</div><div class="m">${t.members.length} jug.</div></div><div class="p">${t.score}</div></div>`).join("");
+  if(M.phase==="setup")return setup(el);
+  if(M.phase==="end")return end(el);
+  const r=M.rd,T=TYPES[r.type];
+  const head=`<div class="pot">Ronda ${M.r+1}/${M.total} · ${T.e} ${T.n} · vale ${pts()}</div>`;
+  let body="";
+  if(r.type==="tema"){
+    const s=SONGS[r.s];
+    body=`<div class="card"><div class="tx">¿Qué tema es?</div>${link(s,"Abrir el tema en YouTube")}<small style="display:block;margin-top:6px;color:#555">Quien abre el link ve el título: que no juegue esta ronda.</small>
+    <ol style="margin-top:14px">${s.c.slice(0,Math.min(M.clue,2)+1).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`;
+  }else if(r.type==="anio"){
+    const s=SONGS[r.s];
+    body=`<div class="card"><div class="tx">¿En qué año salió?</div><div style="font-size:1.6rem;font-weight:800">${esc(s.t)}</div><div>${esc(s.a)}</div>${link(s,"Escucharlo en YouTube")}<small style="display:block;margin-top:6px;color:#555">Vale el año exacto o un año de diferencia.</small></div>`;
+  }else if(r.type==="artista"){
+    body=`<div class="card"><div class="tx">${esc(FACTS[r.f][0])}</div></div>`;
+  }else{
+    body=`<div class="card"><div class="tx">Ordenalos del más viejo al más nuevo</div>${r.o.map((i,k)=>`<div style="margin:8px 0;font-size:1.2rem"><b>${"ABC"[k]}</b> · ${esc(SONGS[i].t)} — ${esc(SONGS[i].a)} ${link(SONGS[i],"Escuchar")}</div>`).join("")}</div>`;
+  }
+  const n=M.teams.length,who=esc(M.teams[M.cur].name);
+  let ctl="";
+  if(M.done){
+    ctl=`<div class="card" style="background:#e8f5e9"><small>Respuesta</small><div style="font-size:1.5rem;font-weight:800">${esc(answerText())}</div></div><button id="m-next">Siguiente ronda</button>`;
+  }else if(M.reveal){
+    ctl=`<div class="card" style="background:#e8f5e9"><small>Respuesta</small><div style="font-size:1.5rem;font-weight:800">${esc(answerText())}</div></div><div><b>${who}</b> respondió</div><div class="row"><button class="ok" id="m-ok">✔ Acierto (+${pts()})</button><button class="bad" id="m-ko">✘ Error</button></div>`;
+  }else{
+    ctl=`<div><b style="font-size:1.5rem">Responde: ${who}</b>${M.tried?` <small>(rebote, intento ${M.tried+1} de ${n})</small>`:""}</div><div class="row"><button id="m-rev">Ya respondió: revelar</button><button class="sec" id="m-pass">No sabe / pasar</button></div>`;
+  }
+  el.innerHTML=`${head}${body}${ctl}`;
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  const pass=()=>{M.tried++;M.reveal=false;if(M.tried>=n){M.done=true;M.reveal=true}else{M.cur=(M.cur+1)%n;if(M.rd.type==="tema")M.clue++}render()};
+  on("m-rev",()=>{M.reveal=true;render()});
+  on("m-pass",pass);
+  on("m-ok",()=>{M.teams[M.cur].score+=pts();M.done=true;render()});
+  on("m-ko",pass);
+  on("m-next",nextRound);
+}
+function nextRound(){
+  M.r++;
+  if(M.r>=M.sched.length){M.phase="end";render();return}
+  startRound();
+}
+function end(el){
+  const rk=M.teams.map((t,i)=>({t,i})).sort((a,b)=>b.t.score-a.t.score);
+  const tie=rk.length>1&&rk[0].t.score===rk[1].t.score;
+  el.innerHTML=`<div class="big">${tie?"🤝":"🏆"}</div><h2 style="font-size:2rem;margin:0">${tie?"Empate":"¡Ganó "+esc(rk[0].t.name)+"!"}</h2>
+  <ol style="text-align:left;font-size:1.2rem">${rk.map(x=>`<li>${esc(x.t.name)}: ${x.t.score}</li>`).join("")}</ol>
+  <div class="row">${tie?`<button id="m-tb">Ronda de desempate</button>`:""}<button class="sec" id="m-again">Nueva partida</button></div>`;
+  if($("m-tb"))$("m-tb").onclick=()=>{M.sched.push("tema");M.total++;M.phase="round";startRound_tb()};
+  $("m-again").onclick=()=>{M=fresh();render()};
+}
+function startRound_tb(){M.r=M.sched.length-1;startRound()}
+function setup(el){
+  const cfg=M.cfg||{n:2,sizes:[4,4,4,4,4],tn:DN.slice()};
+  const keep=()=>{cfg.sizes=cfg.sizes.map((v,i)=>$("ms"+i)?+$("ms"+i).value||1:v);cfg.tn=cfg.tn.map((v,i)=>$("mt"+i)?$("mt"+i).value:v)};
+  const raw=()=>$("m-names").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  const sizes=()=>Array.from({length:cfg.n},(_,i)=>Math.max(1,Math.min(11,+($("ms"+i)||{value:cfg.sizes[i]}).value||1)));
+  const persist=()=>{keep();M.names=$("m-names").value;sv(CK,{cfg,names:M.names})};
+  const info=()=>{persist();const need=sizes().reduce((x,y)=>x+y,0),have=raw().length;$("m-info").textContent=`Jugadores en equipos: ${need}. Anotados: ${have}.`+(have&&have<need?` Faltan ${need-have}: se completan con "Jugador n".`:"")+(have>need?` ${have-need} quedan como jueces.`:"")};
+  const teamsUI=()=>{$("m-teams").innerHTML=Array.from({length:cfg.n},(_,i)=>`<div class="trow"><input id="mt${i}" value="${esc(cfg.tn[i]||DN[i])}"><label>Integrantes <input id="ms${i}" type="number" min="1" max="11" value="${cfg.sizes[i]||4}" style="width:70px"></label></div>`).join("");
+    for(let i=0;i<cfg.n;i++){$("ms"+i).oninput=info;$("mt"+i).oninput=persist}info()};
+  el.innerHTML=`<div class="setup" style="width:100%"><h2 style="margin:0">Preparar el programa</h2>
+  <label>Cantidad de equipos <select id="m-nt" style="padding:8px;border-radius:8px">${[2,3,4,5].map(k=>`<option value="${k}" ${k===cfg.n?"selected":""}>${k}</option>`).join("")}</select></label>
+  <div id="m-teams" style="display:grid;gap:8px"></div>
+  <label>Los jugadores, uno por línea (opcional).</label>
+  <textarea id="m-names" rows="6">${esc(M.names||"")}</textarea><small id="m-info"></small>
+  <label>Cantidad de rondas <select id="m-rounds" style="padding:8px;border-radius:8px"><option value="8">8 (corta)</option><option value="12" selected>12</option><option value="16">16 (larga)</option></select></label>
+  <div class="row"><button id="m-go">Empezar</button></div></div>`;
+  teamsUI();$("m-rounds").value=String(M.total||12);
+  $("m-nt").onchange=()=>{keep();cfg.n=+$("m-nt").value;teamsUI()};$("m-names").oninput=info;
+  $("m-go").onclick=()=>{
+    keep();const sz=sizes();M.cfg=cfg;const nm=raw();M.names=nm.join("\n");sv(CK,{cfg,names:M.names});
+    const need=sz.reduce((x,y)=>x+y,0);
+    const ppl=shuffle(nm).concat(Array.from({length:Math.max(0,need-nm.length)},(_,i)=>"Jugador "+(nm.length+i+1)));
+    let q=0;M.teams=sz.map((n,i)=>{const m=ppl.slice(q,q+n);q+=n;return{name:(cfg.tn[i]||DN[i]).trim()||DN[i],members:m,score:0}});
+    M.total=+$("m-rounds").value;
+    const base=["tema","artista","tema","anio","orden"];M.sched=[];for(let i=0;i<M.total;i++)M.sched.push(base[i%base.length]);
+    M.r=0;M.phase="round";startRound();
+  };
+}
+let rc=false;$("m-reset").onclick=()=>{const b=$("m-reset");if(!rc){rc=true;b.textContent="¿Seguro? Tocar de nuevo";setTimeout(()=>{rc=false;b.textContent="Reiniciar"},3000)}else{rc=false;b.textContent="Reiniciar";M=fresh();render()}};
+render();
+})();
 </script><script>
-(()=>{const ids={ovejas:"g1",carrera:"g2"};
-function show(n){["menu","g1","g2"].forEach(i=>document.getElementById(i).hidden=true);document.getElementById(ids[n]||"menu").hidden=false;try{history.replaceState(null,"",n&&ids[n]?"#"+n:"#")}catch(e){}}
+(()=>{const ids={ovejas:"g1",carrera:"g2",musica:"g3"};
+function show(n){["menu","g1","g2","g3"].forEach(i=>document.getElementById(i).hidden=true);document.getElementById(ids[n]||"menu").hidden=false;try{history.replaceState(null,"",n&&ids[n]?"#"+n:"#")}catch(e){}}
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>show(""));
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
